@@ -126,6 +126,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
   .plat { font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 8px; background: var(--card2); }
   .hace { font-size: 12px; color: var(--sub); white-space: nowrap; }
   .texto { white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.45; }
+  .aviso-wa { margin-top: 8px; font-size: 12px; opacity: .75; }
   .ciudades { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .ciudad { font-size: 12px; color: var(--sub); background: var(--card2); padding: 2px 8px; border-radius: 6px; }
   .enlaces { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -505,7 +506,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="i18n.js?v=36"></script>
+<script src="i18n.js?v=37"></script>
 <script>
 const SUPABASE_URL = "https://llttvzetjbpxqajhrarx.supabase.co";
 const SUPABASE_CLAVE = "sb_publishable_nujJUTDTZNHA52y3vIs-2Q_kcCIMELr";
@@ -598,6 +599,8 @@ function paisOk(m) {   // sin países elegidos para esa plataforma: se muestra t
 // Drive One / Drive Flow (grupos de WhatsApp): solo se muestran las misiones reales, no stickers, audios ni comunicados
 const RUIDO_WA = /a envoy[eé]|message vocal|sticker|comunicado|asunto\s*:|recuerden|recordamos|protocolo|factura|^\W*🚨/i;
 const MISION_WA = /se busca conductor|\d\s?€|€\s?\d|para buscarlo/i;
+const HORAS_WA = 3;   // las misiones de los grupos WhatsApp desaparecen pasadas 3 h (el punto 🔴 no llega por notificacion)
+function esWhatsApp(m) { const p = platDe(m); return p === "Drive One" || p === "Drive Flow"; }
 function esMision(m) {
   const p = platDe(m);
   if (p !== "Drive One" && p !== "Drive Flow") return true;
@@ -673,6 +676,7 @@ function coincide(m) {
   if (plataformas.size && !plataformas.has(platDe(m))) return false;
   if (!paisOk(m)) return false;
   if (caducada(m)) return false;   // trayecto ya pasado: ya no se puede coger
+  if (esWhatsApp(m) && Date.now() - new Date(m.cree_le) > HORAS_WA * 3600000) return false;   // grupo WhatsApp: se coge en minutos u horas
   if (precioMin) { const p = precioDe(m); if (p != null && p < precioMin) return false; }   // sin precio en el texto: se muestra
   if (misFechas.size) {
     // el dia del trayecto (cualquier fecha del texto); sin fecha en el texto, el dia de publicacion
@@ -804,6 +808,7 @@ function pintar() {
     cab.append(p, h);
     const t = document.createElement("div"); t.className = "texto"; t.textContent = limpiarTexto(m.texte);
     d.append(cab, t);
+    if (esWhatsApp(m)) d.append(el("div", "aviso-wa", "Comprueba el punto en el grupo: 🔵 libre · 🔴 cogida"));
     if ((m.villes || []).length) {
       const c = document.createElement("div"); c.className = "ciudades";
       for (const v of m.villes) { const s = document.createElement("span"); s.className = "ciudad"; s.textContent = "📍 " + v; c.append(s); }
