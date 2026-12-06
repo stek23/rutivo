@@ -1,0 +1,2345 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rutivo</title>
+<meta name="theme-color" content="#0f172a">
+<meta name="description" content="Toutes les missions de convoyage des plateformes, en temps réel et au même endroit. 34,99 €/mois, 7 jours gratuits.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rutivo">
+<meta property="og:title" content="Rutivo – Missions de convoyage en temps réel">
+<meta property="og:description" content="Toutes les missions de convoyage des plateformes, au même endroit. 34,99 €/mois · 7 jours gratuits.">
+<meta property="og:url" content="https://rutivo.pages.dev/fr">
+<meta property="og:image" content="https://rutivo.pages.dev/og-image-fr.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rutivo – Missions de convoyage en temps réel">
+<meta name="twitter:image" content="https://rutivo.pages.dev/og-image-fr.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card2: #273449; --txt: #f1f5f9; --sub: #94a3b8;
+    --verde: #22c55e; --verde-osc: #16a34a; --borde: #334155; --rojo: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--txt);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: 12px 16px 8px; border-bottom: 1px solid var(--borde); }
+  .fila { display: flex; align-items: center; gap: 10px; }
+  h1 { font-size: 20px; margin: 0; flex: 1; }
+  h1 span { color: var(--verde); }
+  .estado { font-size: 12px; color: var(--sub); display: flex; align-items: center; gap: 6px; }
+  .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--sub); }
+  .punto.on { background: var(--verde); box-shadow: 0 0 6px var(--verde); }
+  .btn { background: var(--card); color: var(--txt); border: 1px solid var(--borde);
+    border-radius: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+  .btn.prim { background: var(--verde-osc); border-color: var(--verde-osc); font-weight: 600; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--borde);
+    background: var(--card); color: var(--txt); font-size: 13px; cursor: pointer; }
+  .chip.on { background: var(--verde-osc); border-color: var(--verde-osc); }
+  .resumen { font-size: 13px; color: var(--sub); padding: 8px 16px 0; }
+  main { padding: 10px 16px 24px; max-width: 720px; margin: 0 auto; }
+  .mision { background: var(--card); border: 1px solid var(--borde); border-radius: 14px;
+    padding: 14px; margin-bottom: 12px; animation: entra .35s ease; }
+  .mision.nueva { border-color: var(--verde); }
+  @keyframes entra { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; } }
+  .cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .plat { font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 8px; background: var(--card2); }
+  .hace { font-size: 12px; color: var(--sub); white-space: nowrap; }
+  .texto { white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.45; }
+  .ciudades { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .ciudad { font-size: 12px; color: var(--sub); background: var(--card2); padding: 2px 8px; border-radius: 6px; }
+  .enlaces { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .enlaces a { flex: 1 1 140px; text-align: center; text-decoration: none; color: #fff;
+    background: var(--verde-osc); padding: 10px; border-radius: 10px; font-weight: 600; font-size: 14px; }
+  .vacio { text-align: center; color: var(--sub); padding: 48px 16px; line-height: 1.6; }
+  /* Modo coche (voz) */
+  #coche { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); gap: 14px; }
+  #coche h2 { margin: 0; font-size: 22px; }
+  #cocheEstado { font-size: 19px; color: var(--verde); font-weight: 600; min-height: 26px; }
+  #cocheMision { flex: 1; overflow-y: auto; background: var(--card); border: 1px solid var(--borde);
+    border-radius: 16px; padding: 16px; font-size: 21px; line-height: 1.45; white-space: pre-wrap; }
+  #cocheMision small { display: block; color: var(--sub); font-size: 14px; margin-top: 12px; white-space: normal; }
+  .cocheBtns { display: flex; gap: 10px; }
+  .cocheBtns .btn { flex: 1; padding: 22px 8px; font-size: 20px; font-weight: 700; }
+  #cocheSi { background: var(--verde-osc); border-color: var(--verde-osc); }
+  #cocheSalir { background: #7f1d1d; border-color: #7f1d1d; }
+  /* Panel de ciudades */
+  .fondo { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 10; display: none; }
+  .fondo.abierto { display: block; }
+  .panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 85vh; z-index: 11;
+    background: var(--bg); border-top: 1px solid var(--borde); border-radius: 18px 18px 0 0;
+    padding: 16px; display: none; flex-direction: column; gap: 10px; }
+  .panel.abierto { display: flex; }
+  .panel h2 { font-size: 17px; margin: 0; flex: 1; }
+  .panel input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--borde);
+    background: var(--card); color: var(--txt); font-size: 15px; }
+  .lista { overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
+  /* Acceso */
+  #acceso { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .caja { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--borde);
+    border-radius: 18px; padding: 24px 20px; }
+  .caja h1 { text-align: center; margin-bottom: 6px; }
+  .caja p { color: var(--sub); font-size: 14px; line-height: 1.5; text-align: center; margin: 0 0 18px; }
+  .caja label { display: block; font-size: 13px; color: var(--sub); margin: 12px 0 6px; }
+  .caja input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--borde);
+    background: var(--bg); color: var(--txt); font-size: 16px; }
+  .caja .btn { width: 100%; margin-top: 14px; padding: 12px; font-size: 15px; }
+  .caja a.btn { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
+  .caja p.pitch { color: var(--txt); font-size: 15px; margin-bottom: 14px; }
+  .caja a.btn.prim { margin-bottom: 4px; }
+  .msg { font-size: 14px; margin-top: 12px; text-align: center; min-height: 20px; }
+  .msg.error { color: #fca5a5; } .msg.ok { color: #86efac; }
+  .enlace { background: none; border: none; color: var(--verde); font-size: 14px; cursor: pointer;
+    display: block; margin: 14px auto 0; text-decoration: underline; }
+  .oculto { display: none !important; }
+  /* PV */
+  .pest { font-size: 12px !important; padding: 8px 2px !important; }
+  .panel.pvPanel { height: 94vh; max-height: 94vh; }
+  .pvCard { background: var(--card); border: 1px solid var(--borde); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .pvCard .ruta { font-size: 16px; }
+  .estadoPv { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: var(--card2); }
+  .estadoPv.ok { color: #86efac; } .estadoPv.pend { color: #fcd34d; }
+  .fotosGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .fotoSlot { background: var(--card); border: 1px dashed var(--borde); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .fotoSlot.lista { border-style: solid; border-color: var(--verde); }
+  .fotoSlot label.tomar { display: flex; align-items: center; justify-content: center; height: 96px; border-radius: 8px; background: var(--card2);
+    cursor: pointer; overflow: hidden; color: var(--sub); font-size: 13px; text-align: center; margin: 0; }
+  .fotoSlot label.tomar img { width: 100%; height: 100%; object-fit: cover; }
+  .fotoSlot b { font-size: 12px; }
+  .fotoSlot input[type=text] { padding: 6px 8px !important; font-size: 13px !important; }
+  .chipsComb { display: flex; gap: 6px; flex-wrap: wrap; }
+  .firmaCaja { background: #fff; border-radius: 10px; touch-action: none; width: 100%; height: 170px; display: block; }
+  .resumenPv { background: var(--card2); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+  /* Regreso */
+  .btn.regreso { margin: 10px 0 0; background: var(--card2); }
+  .baseFila { gap: 8px; font-size: 13px; color: var(--sub); }
+  .baseFila input { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--borde);
+    background: var(--card); color: var(--txt); font-size: 15px; }
+  .regScroll { flex: 1; overflow-y: auto; }
+  .regScroll h3 { font-size: 14px; color: var(--sub); margin: 16px 0 8px; text-transform: uppercase; letter-spacing: .5px; }
+  .regItem { background: var(--card); border: 1px solid var(--borde); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; }
+  .regItem.casa { border-color: var(--verde); }
+  .regItem .texto { font-size: 14px; }
+  .regItem a, .regItem button { display: inline-block; margin-top: 8px; margin-right: 6px; padding: 7px 10px; border-radius: 8px;
+    background: var(--verde-osc); color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+  .regVacio { color: var(--sub); font-size: 14px; padding: 6px 0; }
+  /* Mapa */
+  #mapa { height: 52vh; min-height: 280px; background: #1e293b; }
+  .mapaBarra { padding: 10px 16px 24px; max-width: 720px; margin: 0 auto; }
+  .botonesAlerta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .botonesAlerta button { background: var(--card); color: var(--txt); border: 1px solid var(--borde); border-radius: 14px;
+    padding: 12px 4px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .botonesAlerta button span { font-size: 26px; }
+  .botonesAlerta button:active { transform: scale(.96); }
+  .seguridad { font-size: 12px; color: #fcd34d; margin-top: 10px; text-align: center; }
+  .icoAlerta { font-size: 24px; line-height: 34px; text-align: center; width: 36px; height: 36px; border-radius: 50%;
+    background: #0f172a; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .icoYo { width: 16px; height: 16px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(59,130,246,.3); }
+  .leaflet-popup-content { font-family: system-ui, sans-serif; font-size: 14px; }
+  .leaflet-popup-content button { margin-top: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+  /* Pestañas */
+  .pestanas { display: flex; gap: 6px; margin-top: 10px; }
+  .pest { flex: 1; background: var(--card); color: var(--sub); border: 1px solid var(--borde); border-radius: 10px;
+    padding: 9px 4px; font-size: 14px; font-weight: 600; cursor: pointer; position: relative; }
+  .pest.on { color: var(--txt); border-color: var(--verde); background: var(--card2); }
+  .badge { position: absolute; top: -6px; right: -4px; background: var(--rojo); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 6px; }
+  .ancho { width: 100%; padding: 12px; font-size: 15px; margin-bottom: 10px; }
+  .resumen.sinpad { padding: 0 0 10px; }
+  .chips.envolver { flex-wrap: wrap; overflow: visible; padding-top: 0; }
+  /* Anuncios */
+  .anuncio { background: var(--card); border: 1px solid var(--borde); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .ruta { font-size: 17px; font-weight: 700; margin: 6px 0; }
+  .meta { font-size: 13px; color: var(--sub); display: flex; flex-wrap: wrap; gap: 10px; }
+  .precio { color: var(--verde); font-weight: 700; }
+  .acciones { display: flex; gap: 8px; margin-top: 12px; }
+  .acciones .btn { flex: 1; }
+  .tipoTag { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 8px; background: var(--card2); }
+  .t-retour { color: #93c5fd; } .t-aller { color: #c4b5fd; } .t-mision { color: #fcd34d; } .t-billete { color: #f9a8d4; }
+  .form { display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 8px; }
+  .form label { font-size: 13px; color: var(--sub); margin: 10px 0 6px; }
+  .form input, .form textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--borde);
+    background: var(--card); color: var(--txt); font-size: 16px; font-family: inherit; }
+  .form .btn.ancho { margin-top: 14px; }
+  .form textarea { min-height: 84px; resize: vertical; }
+  /* Mensajes */
+  .hilo { background: var(--card); border: 1px solid var(--borde); border-radius: 14px; padding: 12px 14px;
+    margin-bottom: 10px; cursor: pointer; }
+  .hilo.nuevo { border-color: var(--verde); }
+  .hilo b { font-size: 15px; } .hilo .meta { margin-top: 4px; }
+  .panel.alto { height: 85vh; }
+  .chatSub { font-size: 13px; color: var(--sub); }
+  .chatMsgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
+  .burbuja { max-width: 80%; padding: 8px 12px; border-radius: 14px; font-size: 15px; line-height: 1.4;
+    white-space: pre-wrap; word-break: break-word; background: var(--card); align-self: flex-start; }
+  .burbuja.mia { background: var(--verde-osc); align-self: flex-end; }
+  .burbuja small { display: block; font-size: 11px; opacity: .7; margin-top: 3px; }
+  .chatEnviar input { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--borde);
+    background: var(--card); color: var(--txt); font-size: 16px; }
+  .aviso { background: #422006; color: #fde68a; border: 1px solid #854d0e; border-radius: 12px;
+    padding: 10px 12px; font-size: 13px; margin-bottom: 12px; display: none; }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+</head>
+<body>
+<!-- ===== Pantalla de acceso ===== -->
+<div id="acceso" class="oculto">
+  <div class="caja">
+    <select id="selIdioma2" class="btn" style="display:block;margin:0 0 10px auto;padding:6px 8px" aria-label="Idioma"></select>
+    <!-- Formulario de entrada -->
+    <div id="vistaEntrar">
+      <h1><span style="color:var(--verde)">Rutivo</span></h1>
+      <p class="pitch" id="pPitch">Todas las misiones de convoyaje de las plataformas, en tiempo real y en un solo sitio.<br><b>34,99 €/mes</b> · <b>7 días gratis</b></p>
+      <a class="btn prim" id="lnkSuscribir" href="#" target="_blank" rel="noopener">💳 Probar 7 días gratis</a>
+      <p id="pEntrar" style="margin-top:18px">Entra con el <b>mismo email</b> que usaste para suscribirte.</p>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" placeholder="tu@email.com">
+      <label for="clave">Contraseña</label>
+      <div style="position:relative">
+        <input id="clave" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres" style="width:100%;box-sizing:border-box;padding-right:44px">
+        <button type="button" id="btnVerClave" aria-label="Mostrar contraseña" style="position:absolute;right:4px;top:0;bottom:0;background:none;border:none;font-size:18px;cursor:pointer;padding:0 10px">👁</button>
+      </div>
+      <div id="bloqueRepetirClave" class="oculto">
+        <label for="claveRepetir">Repite la contraseña</label>
+        <div style="position:relative">
+          <input id="claveRepetir" type="password" autocomplete="new-password" placeholder="Repite la contraseña" style="width:100%;box-sizing:border-box;padding-right:44px">
+          <button type="button" id="btnVerClaveRepetir" aria-label="Mostrar contraseña" style="position:absolute;right:4px;top:0;bottom:0;background:none;border:none;font-size:18px;cursor:pointer;padding:0 10px">👁</button>
+        </div>
+      </div>
+      <button class="btn prim" id="btnEntrar">Entrar</button>
+      <button class="btn" id="btnCrear">Crear cuenta</button>
+      <button class="enlace" id="btnOlvido" style="display:block;margin:12px auto 0">¿Olvidaste tu contraseña?</button>
+      <div class="msg" id="msgEntrar"></div>
+      <button class="btn" id="btnSociete" style="margin-top:14px">🏢 Soy una empresa de convoyaje</button>
+      <button class="btn" id="btnInstalar2" style="display:none;margin-top:10px">📲 Instalar la aplicación</button>
+    </div>
+    <!-- Empresas de convoyaje -->
+    <div id="vistaSociete" class="oculto">
+      <h1><span style="color:var(--verde)">Rutivo</span></h1>
+      <p>Empresas de convoyaje: 0 € para su empresa. Deje sus datos y le contactamos.</p>
+      <label for="socNombre">Nombre de la empresa</label>
+      <input id="socNombre" type="text" autocomplete="organization" maxlength="120">
+      <label for="socEmail">Email</label>
+      <input id="socEmail" type="email" autocomplete="email" maxlength="160">
+      <label for="socTel">Teléfono (opcional)</label>
+      <input id="socTel" type="tel" autocomplete="tel" maxlength="40">
+      <label for="socLink">Enlace de su página de misiones o de su app (opcional)</label>
+      <input id="socLink" type="url" inputmode="url" placeholder="https://" autocomplete="url" maxlength="300">
+      <label for="socMsg">Mensaje (opcional)</label>
+      <input id="socMsg" type="text" maxlength="1000">
+      <button class="btn prim" id="btnSocEnviar">Enviar</button>
+      <div class="msg" id="msgSoc"></div>
+      <button class="enlace" id="btnSocVolver">Volver</button>
+    </div>
+    <!-- Nueva contraseña (enlace de recuperación) -->
+    <div id="vistaNuevaClave" class="oculto">
+      <h1><span style="color:var(--verde)">Rutivo</span></h1>
+      <p>Elige una nueva contraseña.</p>
+      <label for="claveNueva">Nueva contraseña</label>
+      <div style="position:relative">
+        <input id="claveNueva" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" style="width:100%;box-sizing:border-box;padding-right:44px">
+        <button type="button" id="btnVerClaveNueva" aria-label="Mostrar contraseña" style="position:absolute;right:4px;top:0;bottom:0;background:none;border:none;font-size:18px;cursor:pointer;padding:0 10px">👁</button>
+      </div>
+      <label for="claveNuevaRepetir">Repite la contraseña</label>
+      <div style="position:relative">
+        <input id="claveNuevaRepetir" type="password" autocomplete="new-password" placeholder="Repite la contraseña" style="width:100%;box-sizing:border-box;padding-right:44px">
+        <button type="button" id="btnVerClaveNuevaRepetir" aria-label="Mostrar contraseña" style="position:absolute;right:4px;top:0;bottom:0;background:none;border:none;font-size:18px;cursor:pointer;padding:0 10px">👁</button>
+      </div>
+      <button class="btn prim" id="btnClaveNueva">Guardar contraseña</button>
+      <div class="msg" id="msgClave"></div>
+    </div>
+    <!-- Sin suscripción activa -->
+    <div id="vistaSinAbono" class="oculto">
+      <h1 id="h1SinAbono">🔒 Sin suscripción</h1>
+      <p id="pSinAbono">No encontramos una suscripción activa para <b id="emailSin"></b>.<br>
+         Suscríbete con <b>este mismo email</b>. Después espera unos minutos y pulsa «Comprobar de nuevo».</p>
+      <a class="btn prim" id="btnSuscribir" href="#" target="_blank" rel="noopener">💳 Suscribirme</a>
+      <button class="btn" id="btnComprobar">Comprobar de nuevo</button>
+      <div class="msg" id="msgSin"></div>
+      <button class="enlace" id="btnSalir2">Usar otro email</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Aplicación ===== -->
+<div id="app" class="oculto">
+<header>
+  <div class="fila">
+    <h1><span>Rutivo</span></h1>
+    <div class="estado"><div class="punto" id="punto"></div><span id="estado">Conectando…</span></div>
+  </div>
+  <nav class="pestanas">
+    <button class="pest on" data-v="misiones">🚗 Misiones</button>
+    <button class="pest" data-v="anuncios">📋 Anuncios</button>
+    <button class="pest" data-v="mapa">🗺️ Mapa</button>
+    <button class="pest" data-v="mensajes">💬 Mensajes <span class="badge oculto" id="badgeMsg"></span></button>
+    <button class="pest" data-v="pv">📝 PV</button>
+  </nav>
+  <div id="bannerAvisos" class="oculto">
+    <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#fef3c7;color:#78350f;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span style="flex:1;min-width:180px">🔔 Activa los avisos para recibir las misiones al instante, aunque la app esté cerrada.</span>
+      <button class="btn prim" id="btnAvisosBanner">Activar avisos</button>
+      <button class="btn" id="btnAvisosCerrar" aria-label="Cerrar">✕</button>
+    </div>
+  </div>
+  <div class="fila" style="margin-top:10px;flex-wrap:wrap">
+    <button class="btn prim" id="btnCiudades">📍 Mis ciudades</button>
+    <button class="btn" id="btnPaises">🌍 Países</button>
+    <button class="btn" id="btnAvisos">🔔 Avisos</button>
+    <button class="btn" id="btnCoche">🚗 Modo coche</button>
+    <button class="btn" id="btnInstalar" style="display:none">⬇️ Instalar</button>
+    <button class="btn" id="btnCompartir">📤 Compartir</button>
+    <select id="selIdioma" class="btn" style="margin-left:auto;padding:8px 6px" aria-label="Idioma"></select>
+    <button class="btn" id="btnSalir">Salir</button>
+  </div>
+  <div class="chips" id="plataformas"></div>
+  <div class="chips oculto" id="tiposAnuncio"></div>
+</header>
+
+<!-- Vista: misiones -->
+<section id="vMisiones">
+  <div class="resumen" id="resumen"></div>
+  <main>
+    <div class="aviso" id="aviso"></div>
+    <div id="lista"></div>
+  </main>
+</section>
+
+<!-- Vista: anuncios entre conductores -->
+<section id="vAnuncios" class="oculto">
+  <main>
+    <button class="btn prim ancho" id="btnNuevoAnuncio">➕ Publicar un anuncio</button>
+    <div class="resumen sinpad" id="resumenAnuncios"></div>
+    <div id="listaAnuncios"></div>
+  </main>
+</section>
+
+<!-- Vista: mensajes privados -->
+<section id="vMapa" class="oculto">
+  <div id="mapa"></div>
+  <div class="mapaBarra">
+    <div class="resumen sinpad" id="resumenMapa">Pulsa un botón para avisar a los demás conductores de lo que ves en la carretera.</div>
+    <div class="botonesAlerta" id="botonesAlerta"></div>
+    <div class="seguridad">⚠️ Solo con el vehículo parado o si lo hace un pasajero. Nunca uses el móvil conduciendo.</div>
+  </div>
+</section>
+
+<section id="vPv" class="oculto">
+  <main>
+    <button class="btn prim ancho" id="btnNuevoPv">➕ Nuevo PV (recogida)</button>
+    <div class="resumen sinpad">Acta de estado del vehículo: fotos, kilometraje, combustible y firma del cliente, en salida y en llegada. Solo tú ves tus PV.</div>
+    <div id="listaPv"></div>
+  </main>
+</section>
+
+<section id="vMensajes" class="oculto">
+  <main>
+    <div id="listaHilos"></div>
+  </main>
+</section>
+
+<!-- Formulario de anuncio -->
+<div class="panel" id="panelAnuncio">
+  <div class="fila"><h2>Nuevo anuncio</h2><button class="btn" id="btnCerrarAnuncio">✕</button></div>
+  <div class="form">
+    <label>Tipo</label>
+    <div class="chips envolver" id="formTipo"></div>
+    <label for="aDesde" id="lblDesde">Ciudad de salida</label>
+    <input id="aDesde" list="dlCiudades" placeholder="Ej: Madrid" maxlength="60">
+    <label for="aHasta" id="lblHasta">Ciudad de llegada</label>
+    <input id="aHasta" list="dlCiudades" placeholder="Ej: Valencia" maxlength="60">
+    <label for="aFecha">Fecha</label>
+    <input id="aFecha" type="date">
+    <label for="aPrecio">Precio en € (opcional)</label>
+    <input id="aPrecio" type="number" min="0" step="1" inputmode="decimal" placeholder="Ej: 25">
+    <label for="aMensaje">Mensaje</label>
+    <textarea id="aMensaje" rows="3" maxlength="500" placeholder="Detalles: hora, tipo de vehículo, billete de tren…"></textarea>
+    <label for="aNombre">Tu nombre (lo verán los demás)</label>
+    <input id="aNombre" maxlength="40" placeholder="Ej: Juan">
+    <button class="btn prim ancho" id="btnPublicar">Publicar</button>
+    <div class="msg" id="msgAnuncio"></div>
+  </div>
+</div>
+
+<!-- Conversación -->
+<div class="panel alto" id="panelChat">
+  <div class="fila"><h2 id="chatTitulo">Conversación</h2><button class="btn" id="btnCerrarChat">✕</button></div>
+  <div class="chatSub" id="chatSub"></div>
+  <div class="chatMsgs" id="chatMsgs"></div>
+  <div class="fila chatEnviar">
+    <input id="chatTexto" maxlength="1000" placeholder="Escribe un mensaje…" autocomplete="off">
+    <button class="btn prim" id="btnEnviar">Enviar</button>
+  </div>
+</div>
+<!-- PV: formulario -->
+<div class="panel alto pvPanel" id="panelPv">
+  <div class="fila"><h2 id="pvTitulo">📝 PV</h2><button class="btn" id="btnCerrarPv">✕</button></div>
+  <div class="form" id="pvForm"></div>
+</div>
+
+<!-- Regreso -->
+<div class="panel alto" id="panelRegreso">
+  <div class="fila"><h2 id="regTitulo">🔙 Regreso</h2><button class="btn" id="btnCerrarRegreso">✕</button></div>
+  <div class="fila baseFila">
+    <label for="miBase">🏠 Tu ciudad base</label>
+    <input id="miBase" list="dlCiudades" placeholder="Ej: Alicante" maxlength="60">
+  </div>
+  <div class="regScroll" id="regLista"></div>
+</div>
+<datalist id="dlCiudades"></datalist>
+
+<div class="fondo" id="fondo"></div>
+<div class="panel alto" id="panelPaises">
+  <div class="fila"><h2>Países por plataforma</h2><button class="btn prim" id="btnPaisesListo">Listo</button></div>
+  <div style="font-size:12px;color:var(--sub)">Elige de qué países quieres ver las misiones de cada plataforma. Sin nada marcado: todos los países.</div>
+  <div class="regScroll" id="listaPaises"></div>
+</div>
+<div class="panel" id="panel">
+  <div class="fila">
+    <h2>Elige tus ciudades</h2>
+    <button class="btn" id="btnBorrar">Borrar</button>
+    <button class="btn prim" id="btnListo">Listo</button>
+  </div>
+  <input id="buscar" placeholder="Buscar ciudad…" autocomplete="off">
+  <div style="font-size:12px;color:var(--sub)">Sin ciudades elegidas verás todas las misiones.</div>
+  <div class="lista" id="listaCiudades"></div>
+</div>
+</div><!-- /app -->
+
+<!-- ===== Modo coche (voz) ===== -->
+<div id="coche" class="oculto">
+  <h2 id="cocheTitulo"></h2>
+  <div id="cocheEstado"></div>
+  <div id="cocheMision"></div>
+  <div class="cocheBtns">
+    <button class="btn" id="cocheSi"></button>
+    <button class="btn" id="cocheNo"></button>
+  </div>
+  <div class="cocheBtns">
+    <button class="btn" id="cocheProbar"></button>
+    <button class="btn" id="cocheSalir"></button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
+<script src="i18n.js"></script>
+<script>
+const SUPABASE_URL = "https://llttvzetjbpxqajhrarx.supabase.co";
+const SUPABASE_CLAVE = "sb_publishable_nujJUTDTZNHA52y3vIs-2Q_kcCIMELr";
+let recuperando = /type=recovery/.test(location.hash);   // llegada desde el enlace «contraseña olvidada»
+const LINK_PAGO = "https://buy.stripe.com/test_8x24gB72edvK0pMgSc57W01";   // enlace de pago Stripe
+
+// Ciudades propuestas (las mismas regiones que el bot de Telegram)
+const CIUDADES_BASE = ["Alicante","San Vicente del Raspeig","San Juan de Alicante","Elche","Denia","Javea","Calpe",
+ "Altea","Benidorm","Villajoyosa","Alcoy","Elda","Petrer","Villena","Novelda","Santa Pola","Torrevieja","Orihuela",
+ "Crevillente","Valencia","Gandia","Xativa","Sagunto","Torrent","Paterna","Alzira","Oliva","Cullera","Manises",
+ "Castellon","Vila-real","Benicarlo","Vinaros","Murcia","Cartagena","Lorca","Madrid","Barcelona","Tarragona","Reus",
+ "Lleida","Girona","Sevilla","Malaga","Granada","Cordoba","Huelva","Cadiz","Jerez","Algeciras","Marbella","Almeria",
+ "Jaen","Toledo","Guadalajara","Cuenca","Albacete","Ciudad Real","Valladolid","Burgos","Leon","Salamanca","Zamora",
+ "Segovia","Avila","Soria","Palencia","Zaragoza","Huesca","Teruel","Bilbao","San Sebastian","Vitoria","Pamplona",
+ "Logroño","Vigo","Coruña","Santiago","Lugo","Ourense","Pontevedra","Oviedo","Gijon","Santander","Badajoz","Merida",
+ "Caceres","Palma","Ibiza","Tenerife","Las Palmas","Gran Canaria","Lanzarote","Lisboa","Porto","Faro","Paris","Lyon",
+ "Marseille","Toulouse","Bordeaux","Montpellier","Perpignan","Nice","Biarritz","Berlin","Munchen","Hamburg",
+ "Frankfurt","Koln","Stuttgart","Dusseldorf"];
+
+// ---------- Preferencias guardadas en el telefono ----------
+function leer(clave, def) { try { const v = localStorage.getItem(clave); return v ? JSON.parse(v) : def; } catch { return def; } }
+function guardar(clave, v) { try { localStorage.setItem(clave, JSON.stringify(v)); } catch {} }
+let misCiudades = new Set(leer("ciudades", []));
+// Plataformas elegidas (varias posibles). Vacío = todas. Recupera la antigua elección única.
+let plataformas = new Set(leer("plataformas", leer("plataforma", "") ? [leer("plataforma", "")] : []));
+let avisos = leer("avisos", false);
+let paisesPlat = leer("paisesPlat", {});   // { "OnLogist": ["ES"], "DriiveMe": ["ES","FR"] }
+
+const misiones = new Map();   // id -> mision
+const nuevas = new Set();
+const $ = (id) => document.getElementById(id);
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_CLAVE);
+
+// Seguimiento de enlaces de prospección (?c=nombre). Solo guarda el código, nada personal.
+(function () {
+  try {
+    const c = (new URLSearchParams(location.search).get("c") || "").toLowerCase();
+    if (!/^[a-z0-9_-]{2,40}$/.test(c) || sessionStorage.getItem("vc_" + c)) return;
+    sessionStorage.setItem("vc_" + c, "1");
+    sb.from("visites_liens").insert({ code: c }).then(() => {}, () => {});
+  } catch (e) {}
+})();
+
+// ---------- Utilidades ----------
+function limpiarTexto(t) {
+  return (t || "").replace(/Nouvelle mission/gi, "Nueva misión").replace(/#[\wÀ-ÿ]+/g, "").split("\n").map(l => l.trimEnd())
+    .filter((l, i, a) => l.trim() || (i > 0 && a[i - 1].trim())).join("\n").trim();
+}
+function hace(fecha) {
+  const s = Math.max(0, (Date.now() - new Date(fecha)) / 1000);
+  if (s < 60) return tr("ahora");
+  if (s < 3600) return tr("hace " + Math.floor(s / 60) + " min");
+  if (s < 86400) return tr("hace " + Math.floor(s / 3600) + " h");
+  return tr("hace " + Math.floor(s / 86400) + " d");
+}
+// ---------- País de una misión (ciudades reconocidas + nombre del país en la dirección) ----------
+const PAISES = [["ES", "🇪🇸"], ["FR", "🇫🇷"], ["DE", "🇩🇪"], ["PT", "🇵🇹"], ["IT", "🇮🇹"], ["BE", "🇧🇪"], ["NL", "🇳🇱"], ["AT", "🇦🇹"], ["CH", "🇨🇭"]];
+const PAIS_DE_CIUDAD = { Alemania: "DE", Francia: "FR", Portugal: "PT", Italia: "IT", Belgica: "BE", "Paises Bajos": "NL", Austria: "AT", Suiza: "CH",
+  Lisboa: "PT", Porto: "PT", Faro: "PT", Paris: "FR", Lyon: "FR", Marseille: "FR", Toulouse: "FR", Bordeaux: "FR", Montpellier: "FR",
+  Perpignan: "FR", Nice: "FR", Biarritz: "FR", Berlin: "DE", Munchen: "DE", Hamburg: "DE", Frankfurt: "DE", Koln: "DE", Stuttgart: "DE", Dusseldorf: "DE" };
+const pal = (x) => new RegExp("(?<!\\p{L})(" + x + ")(?!\\p{L})", "iu");
+const PAIS_TEXTO = [["DE", pal("deutschland|germany|alemania|allemagne")], ["FR", pal("france|francia|frankreich")],
+  ["ES", pal("españa|espana|spain|espagne|spanien")], ["PT", pal("portugal")], ["IT", pal("italia|italy|italien|italie")],
+  ["BE", pal("belgique|belgi[eë]|belgium|belgien|b[ée]lgica")], ["NL", pal("nederland|netherlands|niederlande|holanda|pays-bas")],
+  ["AT", pal("[oö]sterreich|austria|autriche")], ["CH", pal("schweiz|suisse|svizzera|switzerland|suiza")]];
+function paisesDe(m) {
+  const s = new Set();
+  for (const v of m.villes || []) { const p = PAIS_DE_CIUDAD[v] || (CIUDADES_BASE.includes(v) ? "ES" : null); if (p) s.add(p); }
+  const t = m.texte || "";
+  for (const [c, re] of PAIS_TEXTO) if (re.test(t)) s.add(c);
+  // código de país en mayúsculas pegado a la dirección (p. ej. "Leganés ES", "Niederaula DE"); "DE" se ignora delante de LA/LE/LES/DU/DES (calles francesas)
+  for (const mm of t.matchAll(/(?<![\p{L}\d'-])(ES|FR|DE|PT|IT|BE|NL|AT|CH)(?![\p{L}\d'-])(?!\s+(?:LA|LE|LES|L|DU|DES|LAS|LOS|EL)(?![\p{L}]))/gu)) s.add(mm[1]);
+  // direcciones alemanas sin nombre de país
+  if (!s.size && /stra(ß|ss)e|\bstr\.|\bgmbh\b|[äöüß]/i.test(t)) s.add("DE");
+  // grupos de WhatsApp españoles (Drive One / Drive Flow): sin país en el texto = España
+  if (!s.size && /drive\s?(one|flow)/i.test((m.plataforma || "") + " " + t.slice(0, 200))) s.add("ES");
+  return s;
+}
+function paisOk(m) {   // sin países elegidos para esa plataforma: se muestra todo; con países elegidos, solo las misiones de esos países (país desconocido = oculta)
+  const elegidos = paisesPlat[platDe(m)];
+  if (!elegidos || !elegidos.length) return true;
+  const ps = paisesDe(m);
+  return [...ps].some(p => elegidos.includes(p));
+}
+// Drive One / Drive Flow (grupos de WhatsApp): solo se muestran las misiones reales, no stickers, audios ni comunicados
+const RUIDO_WA = /a envoy[eé]|message vocal|sticker|comunicado|asunto\s*:|recuerden|recordamos|protocolo|factura|^\W*🚨/i;
+const MISION_WA = /se busca conductor|\d\s?€|€\s?\d|para buscarlo/i;
+function esMision(m) {
+  const p = platDe(m);
+  if (p !== "Drive One" && p !== "Drive Flow") return true;
+  const t = (m.texte || "").replace(/\s*WhatsApp\s*#\w+[\s\S]*$/, "").trim();
+  return !RUIDO_WA.test(t) && MISION_WA.test(t);
+}
+function coincide(m) {
+  if (!esMision(m)) return false;
+  if (plataformas.size && !plataformas.has(platDe(m))) return false;
+  if (!paisOk(m)) return false;
+  if (!misCiudades.size) return true;
+  return (m.villes || []).some(v => misCiudades.has(v));
+}
+function enlaces(m) {
+  const out = [];
+  for (const fila of (m.boutons || [])) for (const b of (fila || [])) if (b && b.url) out.push(b);
+  return out;
+}
+
+// ---------- Plataforma: se reconoce en el hashtag o en el texto ----------
+const PLATAFORMAS = [
+  ["DriiveMe", /driive\s?me|drivme/i], ["OnLogist", /on\s?logist|\blogist\b/i], ["Hiflow", /hiflow/i],
+  ["Otoqi", /otoqi|autoki/i], ["Drive One", /drive\s?one/i], ["Drive Flow", /drive\s?flow/i],
+  ["Flovi", /flov[iy]/i], ["Pop Valet", /pop\s?valet/i], ["Cafler", /cafler/i], ["Draiver", /draiver/i],
+];
+function platDe(m) {
+  const fuentes = [m.plataforma || "", (m.texte || "").slice(0, 200)];
+  for (const f of fuentes) for (const [nombre, re] of PLATAFORMAS) if (re.test(f)) return nombre;
+  return m.societe || m.plataforma || null;
+}
+// Botones de los bots en francés -> español
+const TRAD_BOTON = { "voir la mission": "Ver misión", "voir sur le site": "Ver en la web", "ouvrir l'appli": "Abrir la app", "ouvrir l’appli": "Abrir la app" };
+function textoBoton(t) {
+  const limpio = (t || "").replace(/^[^\p{L}]+/u, "").trim().toLowerCase();
+  const ico = (t || "").match(/^[^\p{L}]+/u);
+  return TRAD_BOTON[limpio] ? (ico ? ico[0] : "") + TRAD_BOTON[limpio] : (t || "Ver misión");
+}
+
+// ---------- Pintar ----------
+function pintar() {
+  const lista = [...misiones.values()].filter(coincide)
+    .sort((a, b) => new Date(b.cree_le) - new Date(a.cree_le));
+  const cont = $("lista");
+  cont.innerHTML = "";
+  if (!lista.length) {
+    cont.innerHTML = '<div class="vacio">Ninguna misión por ahora' +
+      (misCiudades.size || plataformas.size ? " con tus filtros." : ".") +
+      "<br>Las nuevas aparecerán aquí al instante 🚗</div>";
+  }
+  for (const m of lista) {
+    const d = document.createElement("div");
+    d.className = "mision" + (nuevas.has(m.id) ? " nueva" : "");
+    const cab = document.createElement("div"); cab.className = "cab";
+    const p = document.createElement("span"); p.className = "plat"; p.textContent = platDe(m) || "Misión";
+    const h = document.createElement("span"); h.className = "hace"; h.textContent = hace(m.cree_le);
+    cab.append(p, h);
+    const t = document.createElement("div"); t.className = "texto"; t.textContent = limpiarTexto(m.texte);
+    d.append(cab, t);
+    if ((m.villes || []).length) {
+      const c = document.createElement("div"); c.className = "ciudades";
+      for (const v of m.villes) { const s = document.createElement("span"); s.className = "ciudad"; s.textContent = "📍 " + v; c.append(s); }
+      d.append(c);
+    }
+    const ls = enlaces(m);
+    if (ls.length) {
+      const e = document.createElement("div"); e.className = "enlaces";
+      for (const b of ls) { const a = document.createElement("a"); a.href = b.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = textoBoton(b.text); e.append(a); }
+      d.append(e);
+    }
+    const dest = destinoDe(m), ori = origenDe(m);
+    if (dest || ori) {
+      const ruta = ori && dest
+        ? "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=" + encodeURIComponent(ori) + "&destination=" + encodeURIComponent(dest)
+        : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(ori || dest);
+      const bm = el("a", "btn ancho", ori && dest ? "🗺️ Ruta en Google Maps" : "🗺️ Ver en Google Maps");
+      bm.href = ruta; bm.target = "_blank"; bm.rel = "noopener"; bm.style.cssText = "display:block;text-align:center;text-decoration:none;margin-top:6px";
+      d.append(bm);
+    }
+    if (dest) {
+      const br = el("button", "btn ancho regreso", "🔙 Regreso desde " + dest);
+      br.onclick = () => abrirRegreso(dest);
+      d.append(br);
+    }
+    cont.append(d);
+  }
+  const total = misiones.size, vistas = lista.length;
+  $("resumen").textContent = vistas + " misión(es)" + (vistas !== total ? " de " + total : "") +
+    (misCiudades.size ? " · " + misCiudades.size + " ciudad(es)" : " · todas las ciudades");
+  $("btnCiudades").textContent = "📍 Mis ciudades" + (misCiudades.size ? " (" + misCiudades.size + ")" : "");
+  pintarPlataformas();
+}
+
+function pintarPlataformas() {
+  const FIJAS = PLATAFORMAS.map(p => p[0]);   // todas las plataformas conocidas, siempre visibles en la barra (una casilla por plataforma)
+  const plats = [...new Set([...FIJAS, ...[...misiones.values()].map(platDe).filter(Boolean)])].sort();
+  for (const p of plataformas) if (!plats.includes(p)) plats.push(p);
+  const cont = $("plataformas"); cont.innerHTML = "";
+  for (const p of ["", ...plats]) {
+    const b = document.createElement("button");
+    b.className = "chip" + ((p ? plataformas.has(p) : !plataformas.size) ? " on" : "");
+    b.textContent = p || "Todas";
+    b.onclick = () => {
+      if (!p) plataformas.clear();                                   // "Todas": quita la selección
+      else if (plataformas.has(p)) plataformas.delete(p); else plataformas.add(p);   // marca / desmarca
+      guardar("plataformas", [...plataformas]);
+      pintar();
+      if (avisos) activarPush();   // los avisos también respetan las plataformas elegidas
+    };
+    cont.append(b);
+  }
+}
+
+// ---------- Panel de ciudades ----------
+function pintarCiudades() {
+  const q = $("buscar").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const extra = [...misiones.values()].flatMap(m => m.villes || []);
+  const todas = [...new Set([...CIUDADES_BASE, ...extra, ...misCiudades])];
+  todas.sort((a, b) => (misCiudades.has(b) - misCiudades.has(a)) || a.localeCompare(b, "es"));
+  const cont = $("listaCiudades"); cont.innerHTML = "";
+  for (const c of todas) {
+    if (q && !c.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)) continue;
+    const b = document.createElement("button");
+    b.className = "chip" + (misCiudades.has(c) ? " on" : "");
+    b.textContent = c;
+    b.onclick = () => { misCiudades.has(c) ? misCiudades.delete(c) : misCiudades.add(c); guardar("ciudades", [...misCiudades]); pintarCiudades(); };
+    cont.append(b);
+  }
+}
+function abrirPanel(abrir) {
+  hoja("panel", abrir);
+  if (abrir) { $("buscar").value = ""; pintarCiudades(); } else { pintar(); pintarAnuncios(); if (avisos) activarPush(); }
+}
+$("btnCiudades").onclick = () => abrirPanel(true);
+$("btnListo").onclick = () => abrirPanel(false);
+$("fondo").onclick = () => abrirPanel(false);
+$("btnBorrar").onclick = () => { misCiudades.clear(); guardar("ciudades", []); pintarCiudades(); };
+$("buscar").oninput = pintarCiudades;
+
+// ---------- Avisos (notificación + sonido) ----------
+function pintarAvisos() { $("btnAvisos").textContent = avisos ? "🔔 Avisos ON" : "🔕 Avisos OFF"; pintarBanner(); }
+function pintarBanner() {
+  const b = $("bannerAvisos"); if (!b) return;
+  const soportado = "Notification" in window;
+  const ok = soportado && !avisos && Notification.permission !== "denied" && !leer("bannerCerrado", false);
+  b.classList.toggle("oculto", !ok);
+}
+async function recuperarAvisos() {   // si se perdió el ajuste pero el permiso y la suscripción siguen, reactivar
+  try {
+    if (avisos || !("Notification" in window) || Notification.permission !== "granted") return;
+    const sub = await miSuscripcion(false);
+    if (sub) { avisos = true; guardar("avisos", true); pintarAvisos(); }
+  } catch {}
+}
+$("btnAvisosBanner").onclick = () => $("btnAvisos").click();
+$("btnAvisosCerrar").onclick = () => { guardar("bannerCerrado", true); pintarBanner(); };
+$("btnAvisos").onclick = async () => {
+  if (!avisos && "Notification" in window && Notification.permission !== "granted") {
+    try { await Notification.requestPermission(); } catch {}
+  }
+  avisos = !avisos; guardar("avisos", avisos); pintarAvisos();
+  if (avisos) { pitido(); activarPush(); } else desactivarPush();
+};
+function pitido() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.25);
+  } catch {}
+}
+async function avisar(m) {
+  if (typeof cocheNueva === "function") cocheNueva(m);
+  if (!avisos) return;
+  pitido();
+  if ("Notification" in window && Notification.permission === "granted") {
+    const titulo = (platDe(m) || "Nueva misión") + ((m.villes || []).length ? " · " + m.villes.join(", ") : "");
+    const cuerpo = limpiarTexto(m.texte).slice(0, 180);
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) reg.showNotification(titulo, { body: cuerpo, icon: "icon-192.png", tag: "m" + m.id });
+      else new Notification(titulo, { body: cuerpo, icon: "icon-192.png" });
+    } catch {}
+  }
+}
+
+// ---------- Datos en directo ----------
+function estado(on, txt) { $("punto").classList.toggle("on", on); $("estado").textContent = txt; }
+
+async function cargar() {
+  const [r1, r2] = await Promise.all([
+    sb.from("missions").select("*").order("cree_le", { ascending: false }).limit(300),
+    // las fuentes pequeñas (WhatsApp, Otoqi, Hiflow...) no deben quedar tapadas por OnLogist/DriiveMe
+    sb.from("missions").select("*").not("plateforme", "in", "(OnLogist,DriiveMe)").order("cree_le", { ascending: false }).limit(200),
+  ]);
+  const error = r1.error || r2.error;
+  const data = [...(r1.data || []), ...(r2.data || [])];
+  if (error) { estado(false, "Error"); $("aviso").style.display = "block"; $("aviso").textContent = "No se pudieron cargar las misiones: " + error.message; return; }
+  $("aviso").style.display = "none";
+  misiones.clear();
+  for (const m of data) misiones.set(m.id, m);
+  pintar();
+}
+
+let canal = null;
+function arrancarDirecto() {
+  if (canal) return;
+  canal = sb.channel("missions-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "missions" }, (cambio) => {
+      if (cambio.eventType === "DELETE") { misiones.delete(cambio.old.id); pintar(); return; }
+      const m = cambio.new;
+      const esNueva = cambio.eventType === "INSERT" && !misiones.has(m.id);
+      misiones.set(m.id, m);
+      if (esNueva) { nuevas.add(m.id); if (coincide(m)) avisar(m); }
+      pintar();
+    })
+    .subscribe((s) => {
+      if (s === "SUBSCRIBED") { estado(true, "En directo"); cargar(); }
+      else if (s === "CLOSED" || s === "CHANNEL_ERROR" || s === "TIMED_OUT") estado(false, "Reconectando…");
+    });
+}
+function pararDirecto() {
+  if (canal) { sb.removeChannel(canal); canal = null; }
+  misiones.clear();
+  if (typeof pararComunidad === "function") pararComunidad();
+  yo = null;
+}
+
+// Al volver a la app, recargar y refrescar los "hace X min"
+document.addEventListener("visibilitychange", () => { if (!document.hidden && canal) { cargar(); if (canalComunidad) cargarComunidad(); } });
+// Cada minuto: recarga por seguridad (si el directo se corta) y refresca los "hace X min"
+setInterval(() => { if (canal) { cargar(); if (canalComunidad) cargarComunidad(); } }, 60000);
+
+// ---------- Acceso (solo suscriptores) ----------
+function verPantalla(cual) {   // "entrar" | "sinAbono" | "societe" | "clave" | "app"
+  $("acceso").classList.toggle("oculto", cual === "app");
+  $("app").classList.toggle("oculto", cual !== "app");
+  $("vistaEntrar").classList.toggle("oculto", cual !== "entrar");
+  $("vistaSinAbono").classList.toggle("oculto", cual !== "sinAbono");
+  $("vistaSociete").classList.toggle("oculto", cual !== "societe");
+  $("vistaNuevaClave").classList.toggle("oculto", cual !== "clave");
+}
+function mensaje(id, txt, tipo) { const e = $(id); e.textContent = txt || ""; e.className = "msg " + (tipo || ""); }
+function traducirError(err) {
+  const t = (err && err.message || "").toLowerCase();
+  if (t.includes("invalid login")) return "Email o contraseña incorrectos.";
+  if (t.includes("already registered") || t.includes("already been registered")) return "Este email ya tiene cuenta: pulsa «Entrar».";
+  if (t.includes("password")) return "La contraseña debe tener al menos 8 caracteres.";
+  if (t.includes("email")) return "Revisa el email.";
+  return "Error: " + (err && err.message || "desconocido");
+}
+
+async function comprobarAcceso() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (recuperando && session) { pararDirecto(); verPantalla("clave"); return; }
+  if (!session) { pararDirecto(); verPantalla("entrar"); return; }
+  const { data: ok, error } = await sb.rpc("est_abonne");
+  if (error) { verPantalla("entrar"); mensaje("msgEntrar", "No se pudo comprobar la suscripción. Inténtalo de nuevo.", "error"); return; }
+  if (!ok) {
+    pararDirecto();
+    $("emailSin").textContent = session.user.email;
+    verPantalla("sinAbono");
+    return;
+  }
+  yo = session.user;
+  verPantalla("app");
+  arrancarDirecto();
+  arrancarComunidad();
+  cargar();             // carga inmediata, aunque el directo tarde
+  cargarComunidad();
+  recuperarAvisos().finally(() => { pintarBanner(); if (avisos) activarPush(); });
+  cargarPvs();
+  const vIni = new URLSearchParams(location.search).get("v");
+  if (vIni && ["misiones", "anuncios", "mapa", "mensajes", "pv"].includes(vIni)) cambiarVista(vIni);
+}
+
+function alternarVerClave(idInput, idBoton) {
+  const inp = $(idInput), btn = $(idBoton);
+  const mostrar = inp.type === "password";
+  inp.type = mostrar ? "text" : "password";
+  btn.textContent = mostrar ? "🙈" : "👁";
+  btn.setAttribute("aria-label", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
+}
+async function entrar(crear) {
+  const email = $("email").value.trim().toLowerCase(), clave = $("clave").value;
+  if (!email || !clave) { mensaje("msgEntrar", "Escribe tu email y una contraseña.", "error"); return; }
+  if (crear) {
+    const bloque = $("bloqueRepetirClave");
+    if (bloque.classList.contains("oculto")) {
+      bloque.classList.remove("oculto");
+      $("claveRepetir").focus();
+      mensaje("msgEntrar", "Repite la contraseña para confirmar, luego pulsa «Crear cuenta» otra vez.", "");
+      return;
+    }
+    if (clave !== $("claveRepetir").value) {
+      mensaje("msgEntrar", "Las dos contraseñas no coinciden.", "error");
+      return;
+    }
+  }
+  mensaje("msgEntrar", crear ? "Creando cuenta…" : "Entrando…");
+  const r = crear ? await sb.auth.signUp({ email, password: clave })
+                  : await sb.auth.signInWithPassword({ email, password: clave });
+  if (r.error) { mensaje("msgEntrar", traducirError(r.error), "error"); return; }
+  if (crear && !r.data.session) {
+    mensaje("msgEntrar", "Cuenta creada. Ahora pulsa «Entrar».", "ok");
+    $("bloqueRepetirClave").classList.add("oculto");
+    $("claveRepetir").value = "";
+    return;
+  }
+  mensaje("msgEntrar", "");
+  comprobarAcceso();
+}
+async function salir() { await borrarPush(); pararDirecto(); await sb.auth.signOut(); $("clave").value = ""; verPantalla("entrar"); }
+
+$("btnEntrar").onclick = () => { $("bloqueRepetirClave").classList.add("oculto"); entrar(false); };
+$("btnCrear").onclick = () => entrar(true);
+$("clave").addEventListener("keydown", (e) => { if (e.key === "Enter") entrar(false); });
+$("btnVerClave").onclick = () => alternarVerClave("clave", "btnVerClave");
+$("btnVerClaveRepetir").onclick = () => alternarVerClave("claveRepetir", "btnVerClaveRepetir");
+$("btnVerClaveNueva").onclick = () => alternarVerClave("claveNueva", "btnVerClaveNueva");
+$("btnVerClaveNuevaRepetir").onclick = () => alternarVerClave("claveNuevaRepetir", "btnVerClaveNuevaRepetir");
+$("btnSalir").onclick = salir;
+$("btnSalir2").onclick = salir;
+$("btnComprobar").onclick = async () => { mensaje("msgSin", "Comprobando…"); await comprobarAcceso(); mensaje("msgSin", "Aún no aparece. Espera unos minutos.", "error"); };
+$("btnSociete").onclick = () => verPantalla("societe");
+$("btnSocVolver").onclick = () => verPantalla("entrar");
+$("btnSocEnviar").onclick = async () => {
+  const societe = $("socNombre").value.trim(), email = $("socEmail").value.trim();
+  if (societe.length < 2 || !/^\S+@\S+\.\S+$/.test(email)) { mensaje("msgSoc", "Indique el nombre de la empresa y un email válido.", "error"); return; }
+  let lk = $("socLink").value.trim();
+  if (lk && !/^https?:\/\//i.test(lk)) { lk = "https://" + lk; $("socLink").value = lk; }
+  if (lk && !/^https?:\/\/\S+\.\S+/.test(lk)) { mensaje("msgSoc", "El enlace no parece válido.", "error"); return; }
+  $("btnSocEnviar").disabled = true; mensaje("msgSoc", "Enviando…");
+  const { error } = await sb.from("demandes_societes").insert({ societe, email, telephone: $("socTel").value.trim() || null, message: $("socMsg").value.trim() || null, lien_missions: $("socLink").value.trim() || null });
+  $("btnSocEnviar").disabled = false;
+  if (error) { mensaje("msgSoc", "No se pudo enviar. Inténtelo de nuevo.", "error"); return; }
+  mensaje("msgSoc", "¡Gracias! Le contactamos muy pronto.", "ok");
+  $("btnSocEnviar").style.display = "none";
+};
+$("btnOlvido").onclick = async () => {
+  const email = $("email").value.trim().toLowerCase();
+  if (!email) { mensaje("msgEntrar", "Escribe tu email arriba para recibir el enlace.", "error"); return; }
+  mensaje("msgEntrar", "Enviando…");
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  if (error) { mensaje("msgEntrar", traducirError(error), "error"); return; }
+  mensaje("msgEntrar", "Te hemos enviado un email para cambiar tu contraseña.", "ok");
+};
+$("btnClaveNueva").onclick = async () => {
+  const c = $("claveNueva").value;
+  if (c.length < 8) { mensaje("msgClave", "Mínimo 8 caracteres", "error"); return; }
+  if (c !== $("claveNuevaRepetir").value) { mensaje("msgClave", "Las dos contraseñas no coinciden.", "error"); return; }
+  const { error } = await sb.auth.updateUser({ password: c });
+  if (error) { mensaje("msgClave", "No se pudo cambiar la contraseña. Inténtalo de nuevo.", "error"); return; }
+  mensaje("msgClave", "Contraseña actualizada.", "ok");
+  recuperando = false;
+  history.replaceState(null, "", location.pathname);
+  setTimeout(comprobarAcceso, 800);
+};
+sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") { recuperando = true; pararDirecto(); verPantalla("clave"); } });
+$("lnkSuscribir").href = LINK_PAGO;
+$("btnSuscribir").href = LINK_PAGO;
+
+// ---------- Instalación ----------
+let eventoInstalar = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); eventoInstalar = e; $("btnInstalar").style.display = ""; if (!window.matchMedia("(display-mode: standalone)").matches) $("btnInstalar2").style.display = "block"; });
+const instalarApp = async () => { if (!eventoInstalar) return; eventoInstalar.prompt(); await eventoInstalar.userChoice; eventoInstalar = null; $("btnInstalar").style.display = "none"; $("btnInstalar2").style.display = "none"; };
+$("btnInstalar").onclick = instalarApp;
+$("btnInstalar2").onclick = instalarApp;
+// ---------- Compartir Rutivo ----------
+const TEXTO_COMPARTIR = {
+  es: "🚗 Rutivo: todas las misiones de convoyaje de las plataformas, en tiempo real y en un solo sitio. 7 días gratis.",
+  en: "🚗 Rutivo: all vehicle-delivery missions from the platforms, in real time and in one place. 7 days free.",
+  fr: "🚗 Rutivo : toutes les missions de convoyage des plateformes, en temps réel et au même endroit. 7 jours gratuits.",
+  de: "🚗 Rutivo: alle Überführungsaufträge der Plattformen, in Echtzeit an einem Ort. 7 Tage gratis.",
+  it: "🚗 Rutivo: tutte le missioni di convogliamento delle piattaforme, in tempo reale in un unico posto. 7 giorni gratis.",
+  pt: "🚗 Rutivo: todas as missões de convoyagem das plataformas, em tempo real num só lugar. 7 dias grátis."
+};
+$("btnCompartir").onclick = async () => {
+  const url = location.origin + "/" + (idioma === "fr" ? "fr" : "es");
+  const texto = TEXTO_COMPARTIR[idioma] || TEXTO_COMPARTIR.es;
+  try {
+    if (navigator.share) { await navigator.share({ title: "Rutivo", text: texto, url }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(texto + " " + url); alert("✅ " + (tr ? tr("Enlace copiado") : "Enlace copiado")); } catch { prompt("Rutivo", texto + " " + url); }
+};
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// =====================================================================
+// ANUNCIOS ENTRE CONDUCTORES + MENSAJES PRIVADOS
+// =====================================================================
+const TIPOS = {
+  retour:  { txt: "Busco un regreso", ico: "🔙" },
+  aller:   { txt: "Busco una ida",    ico: "➡️" },
+  mision:  { txt: "Cedo una misión",  ico: "🤝" },
+  billete: { txt: "Billete / abono",  ico: "🎫" },
+};
+for (const t of Object.values(TIPOS)) t.txt = tr(t.txt);
+let yo = null;                 // usuario conectado
+let vista = "misiones";
+const anuncios = new Map();    // id -> anuncio
+const mensajes = new Map();    // id -> mensaje
+let tipoFiltro = leer("tipoFiltro", "");
+let tipoForm = "retour";
+let canalComunidad = null;
+let hiloAbierto = null;        // { anuncio_id, otro, otroNom }
+
+const hoyISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+function fechaBonita(iso) {
+  const hoy = hoyISO();
+  const man = new Date(Date.now() + 86400000); man.setMinutes(man.getMinutes() - man.getTimezoneOffset());
+  if (iso === hoy) return tr("hoy");
+  if (iso === man.toISOString().slice(0, 10)) return tr("mañana");
+  const [a, m, d] = iso.split("-"); return d + "/" + m;
+}
+function sinAcentos(s) { return (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim(); }
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function miNombre() { return leer("miNombre", "") || (yo && yo.email ? yo.email.split("@")[0] : "Conductor"); }
+
+// ---------- Pestañas ----------
+function cambiarVista(v) {
+  vista = v;
+  document.querySelectorAll(".pest").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $("vMisiones").classList.toggle("oculto", v !== "misiones");
+  $("vAnuncios").classList.toggle("oculto", v !== "anuncios");
+  $("vMensajes").classList.toggle("oculto", v !== "mensajes");
+  $("plataformas").classList.toggle("oculto", v !== "misiones");
+  $("tiposAnuncio").classList.toggle("oculto", v !== "anuncios");
+  $("btnCiudades").classList.toggle("oculto", v === "mensajes" || v === "mapa");
+  $("btnPaises").classList.toggle("oculto", v !== "misiones");
+  $("vMapa").classList.toggle("oculto", v !== "mapa");
+  $("vPv").classList.toggle("oculto", v !== "pv");
+  if (v === "pv") { $("btnCiudades").classList.add("oculto"); cargarPvs(); }
+  if (v === "mapa") abrirMapa();
+  if (v === "anuncios") pintarAnuncios();
+  if (v === "mensajes") pintarHilos();
+}
+document.querySelectorAll(".pest").forEach(b => b.onclick = () => cambiarVista(b.dataset.v));
+
+// ---------- Hojas (paneles inferiores) ----------
+function hoja(id, abrir) {
+  $(id).classList.toggle("abierto", abrir);
+  $("fondo").classList.toggle("abierto", abrir || ["panel", "panelAnuncio", "panelChat", "panelRegreso", "panelPv", "panelPaises"].some(p => p !== id && $(p).classList.contains("abierto")));
+}
+$("fondo").onclick = () => { abrirPanel(false); cerrarPaises(); hoja("panelAnuncio", false); hoja("panelRegreso", false); cerrarChat(); };
+
+// ---------- Datos ----------
+async function cargarComunidad() {
+  const [ra, rm] = await Promise.all([
+    sb.from("annonces").select("*").order("jour", { ascending: true }).limit(500),
+    sb.from("messages").select("*").order("cree_le", { ascending: true }).limit(1000),
+  ]);
+  if (!ra.error) { anuncios.clear(); for (const a of ra.data) anuncios.set(a.id, a); }
+  if (!rm.error) { mensajes.clear(); for (const m of rm.data) mensajes.set(m.id, m); }
+  pintarAnuncios(); pintarHilos();
+  cargarAlertas();
+}
+function arrancarComunidad() {
+  if (canalComunidad) return;
+  canalComunidad = sb.channel("comunidad-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "annonces" }, (c) => {
+      if (c.eventType === "DELETE") anuncios.delete(c.old.id); else anuncios.set(c.new.id, c.new);
+      pintarAnuncios(); pintarHilos();
+    })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (c) => {
+      const m = c.new; if (mensajes.has(m.id)) return;
+      mensajes.set(m.id, m);
+      if (yo && m.a === yo.id) avisarMensaje(m);
+      pintarHilos();
+      if (hiloAbierto && m.annonce_id === hiloAbierto.anuncio_id && [m.de, m.a].includes(hiloAbierto.otro)) pintarChat();
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "alertes" }, (c) => {
+      if (c.eventType === "DELETE") { alertas.delete(c.old.id); pintarAlertas(); return; }
+      const nueva = c.eventType === "INSERT" && !alertas.has(c.new.id);
+      alertas.set(c.new.id, c.new); pintarAlertas();
+      if (nueva && yo && c.new.auteur !== yo.id) avisarAlerta(c.new);
+    })
+    .subscribe((s) => { if (s === "SUBSCRIBED") cargarComunidad(); });
+}
+function pararComunidad() {
+  if (canalComunidad) { sb.removeChannel(canalComunidad); canalComunidad = null; }
+  anuncios.clear(); mensajes.clear(); alertas.clear();
+}
+
+// ---------- Lista de anuncios ----------
+function anuncioCoincide(a) {
+  if (a.jour < hoyISO()) return false;
+  if (tipoFiltro && a.type !== tipoFiltro) return false;
+  if (!misCiudades.size) return true;
+  const ciudades = [...misCiudades].map(sinAcentos);
+  return [a.ville_depart, a.ville_arrivee].some(v => v && ciudades.includes(sinAcentos(v)));
+}
+function pintarTiposFiltro() {
+  const cont = $("tiposAnuncio"); cont.innerHTML = "";
+  for (const t of ["", ...Object.keys(TIPOS)]) {
+    const b = el("button", "chip" + (t === tipoFiltro ? " on" : ""), t ? TIPOS[t].ico + " " + TIPOS[t].txt : "Todos");
+    b.onclick = () => { tipoFiltro = t; guardar("tipoFiltro", t); pintarAnuncios(); };
+    cont.append(b);
+  }
+}
+function pintarAnuncios() {
+  pintarTiposFiltro();
+  const lista = [...anuncios.values()].filter(anuncioCoincide)
+    .sort((x, y) => (x.jour > y.jour) - (x.jour < y.jour) || new Date(y.cree_le) - new Date(x.cree_le));
+  const cont = $("listaAnuncios"); cont.innerHTML = "";
+  $("resumenAnuncios").textContent = lista.length + " anuncio(s)" + (misCiudades.size ? " · tus ciudades" : "");
+  if (!lista.length) {
+    cont.append(el("div", "vacio", "Ningún anuncio por ahora.\n¡Publica el primero! 🙌"));
+    cont.lastChild.style.whiteSpace = "pre-line";
+  }
+  for (const a of lista) {
+    const t = TIPOS[a.type] || { txt: a.type, ico: "📌" };
+    const d = el("div", "anuncio");
+    const cab = el("div", "cab");
+    cab.append(el("span", "tipoTag t-" + a.type, t.ico + " " + t.txt), el("span", "hace", "📅 " + fechaBonita(a.jour)));
+    d.append(cab, el("div", "ruta", a.ville_depart + (a.ville_arrivee ? " → " + a.ville_arrivee : "")));
+    if (a.message) d.append(el("div", "texto", a.message));
+    const meta = el("div", "meta");
+    meta.append(el("span", null, "👤 " + a.auteur_nom));
+    if (a.prix != null) meta.append(el("span", "precio", "💶 " + Number(a.prix).toLocaleString(LOCALE) + " €"));
+    meta.append(el("span", null, hace(a.cree_le)));
+    d.append(meta);
+    const acc = el("div", "acciones");
+    if (yo && a.auteur === yo.id) {
+      const n = [...mensajes.values()].filter(m => m.annonce_id === a.id).length;
+      const bv = el("button", "btn", "💬 Mensajes (" + n + ")"); bv.onclick = () => cambiarVista("mensajes");
+      const bb = el("button", "btn", "🗑 Borrar");
+      bb.onclick = async () => {
+        if (!confirm("¿Borrar este anuncio?")) return;
+        const { error } = await sb.from("annonces").delete().eq("id", a.id);
+        if (!error) { anuncios.delete(a.id); pintarAnuncios(); }
+      };
+      acc.append(bv, bb);
+    } else {
+      const bc = el("button", "btn prim", "💬 Contactar");
+      bc.onclick = () => abrirChat(a.id, a.auteur, a.auteur_nom);
+      acc.append(bc);
+    }
+    d.append(acc);
+    cont.append(d);
+  }
+}
+
+// ---------- Formulario ----------
+function pintarFormTipo() {
+  const cont = $("formTipo"); cont.innerHTML = "";
+  for (const [k, t] of Object.entries(TIPOS)) {
+    const b = el("button", "chip" + (k === tipoForm ? " on" : ""), t.ico + " " + t.txt);
+    b.onclick = () => { tipoForm = k; pintarFormTipo(); };
+    cont.append(b);
+  }
+  const billete = tipoForm === "billete";
+  $("lblDesde").textContent = billete ? "Origen del billete / ciudad del abono" : "Ciudad de salida";
+  $("lblHasta").textContent = billete ? "Destino del billete (opcional)" : "Ciudad de llegada";
+}
+$("btnNuevoAnuncio").onclick = () => {
+  $("dlCiudades").innerHTML = "";
+  for (const c of CIUDADES_BASE) { const o = document.createElement("option"); o.value = c; $("dlCiudades").append(o); }
+  $("aFecha").min = hoyISO(); if (!$("aFecha").value || $("aFecha").value < hoyISO()) $("aFecha").value = hoyISO();
+  $("aNombre").value = miNombre();
+  mensaje("msgAnuncio", "");
+  pintarFormTipo();
+  hoja("panelAnuncio", true);
+};
+$("btnCerrarAnuncio").onclick = () => hoja("panelAnuncio", false);
+$("btnPublicar").onclick = async () => {
+  const desde = $("aDesde").value.trim(), hasta = $("aHasta").value.trim(), fecha = $("aFecha").value;
+  const precio = $("aPrecio").value.trim(), nombre = $("aNombre").value.trim(), texto = $("aMensaje").value.trim();
+  if (!desde) return mensaje("msgAnuncio", "Escribe la ciudad de salida.", "error");
+  if (!hasta && tipoForm !== "billete") return mensaje("msgAnuncio", "Escribe la ciudad de llegada.", "error");
+  if (!fecha || fecha < hoyISO()) return mensaje("msgAnuncio", "Elige una fecha (hoy o después).", "error");
+  if (!nombre) return mensaje("msgAnuncio", "Escribe tu nombre.", "error");
+  guardar("miNombre", nombre);
+  mensaje("msgAnuncio", "Publicando…");
+  const { data, error } = await sb.from("annonces").insert({
+    type: tipoForm, ville_depart: desde, ville_arrivee: hasta || null, jour: fecha,
+    prix: precio === "" ? null : Number(precio), message: texto || null, auteur_nom: nombre,
+  }).select().single();
+  if (error) return mensaje("msgAnuncio", "No se pudo publicar: " + error.message, "error");
+  anuncios.set(data.id, data);
+  ["aDesde", "aHasta", "aPrecio", "aMensaje"].forEach(id => $(id).value = "");
+  hoja("panelAnuncio", false);
+  pintarAnuncios();
+};
+
+// ---------- Conversaciones ----------
+function hilos() {   // agrupa los mensajes por anuncio + otra persona
+  const map = new Map();
+  for (const m of mensajes.values()) {
+    if (!yo) break;
+    const otro = m.de === yo.id ? m.a : m.de;
+    const k = m.annonce_id + "|" + otro;
+    if (!map.has(k)) map.set(k, { anuncio_id: m.annonce_id, otro, otroNom: "", msgs: [] });
+    const h = map.get(k); h.msgs.push(m);
+    if (m.de === otro) h.otroNom = m.de_nom;
+  }
+  for (const h of map.values()) {
+    const a = anuncios.get(h.anuncio_id);
+    if (!h.otroNom) h.otroNom = (a && a.auteur === h.otro) ? a.auteur_nom : "Conductor";
+    h.ultimo = h.msgs[h.msgs.length - 1];
+  }
+  return [...map.values()].sort((x, y) => new Date(y.ultimo.cree_le) - new Date(x.ultimo.cree_le));
+}
+const vistoKey = (h) => "visto:" + h.anuncio_id + "|" + h.otro;
+function noLeidos(h) {
+  const visto = leer(vistoKey(h), 0);
+  return h.msgs.filter(m => m.de === h.otro && new Date(m.cree_le).getTime() > visto).length;
+}
+function pintarHilos() {
+  const hs = hilos();
+  const total = hs.reduce((s, h) => s + noLeidos(h), 0);
+  $("badgeMsg").textContent = total; $("badgeMsg").classList.toggle("oculto", !total);
+  if (vista !== "mensajes") return;
+  const cont = $("listaHilos"); cont.innerHTML = "";
+  if (!hs.length) {
+    const v = el("div", "vacio", "Todavía no tienes mensajes.\nPulsa «Contactar» en un anuncio para escribir."); v.style.whiteSpace = "pre-line";
+    cont.append(v); return;
+  }
+  for (const h of hs) {
+    const a = anuncios.get(h.anuncio_id), nl = noLeidos(h);
+    const d = el("div", "hilo" + (nl ? " nuevo" : ""));
+    const b = el("b", null, "👤 " + h.otroNom + (nl ? "  · " + nl + " nuevo(s)" : ""));
+    const sub = el("div", "meta", a ? (TIPOS[a.type]?.ico || "") + " " + a.ville_depart + (a.ville_arrivee ? " → " + a.ville_arrivee : "") + " · " + fechaBonita(a.jour) : "Anuncio caducado");
+    const ult = el("div", "meta", (h.ultimo.de === yo.id ? "Tú: " : "") + h.ultimo.texte.slice(0, 80));
+    d.append(b, sub, ult);
+    d.onclick = () => abrirChat(h.anuncio_id, h.otro, h.otroNom);
+    cont.append(d);
+  }
+}
+function abrirChat(anuncio_id, otro, otroNom) {
+  hiloAbierto = { anuncio_id, otro, otroNom };
+  const a = anuncios.get(anuncio_id);
+  $("chatTitulo").textContent = "💬 " + otroNom;
+  $("chatSub").textContent = a ? (TIPOS[a.type]?.txt || "") + " · " + a.ville_depart + (a.ville_arrivee ? " → " + a.ville_arrivee : "") + " · " + fechaBonita(a.jour) : "Anuncio caducado";
+  pintarChat();
+  hoja("panelChat", true);
+  setTimeout(() => $("chatTexto").focus(), 100);
+}
+function cerrarChat() { hiloAbierto = null; hoja("panelChat", false); pintarHilos(); }
+function pintarChat() {
+  if (!hiloAbierto) return;
+  const { anuncio_id, otro } = hiloAbierto;
+  const msgs = [...mensajes.values()].filter(m => m.annonce_id === anuncio_id && [m.de, m.a].includes(otro))
+    .sort((x, y) => new Date(x.cree_le) - new Date(y.cree_le));
+  const cont = $("chatMsgs"); cont.innerHTML = "";
+  if (!msgs.length) cont.append(el("div", "chatSub", "Escribe tu primer mensaje. No hace falta dar tu teléfono 😉"));
+  for (const m of msgs) {
+    const b = el("div", "burbuja" + (m.de === yo.id ? " mia" : ""), m.texte);
+    b.append(el("small", null, new Date(m.cree_le).toLocaleString(LOCALE, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })));
+    cont.append(b);
+  }
+  cont.scrollTop = cont.scrollHeight;
+  guardar("visto:" + anuncio_id + "|" + otro, Date.now());
+}
+async function enviarMensaje() {
+  const texto = $("chatTexto").value.trim();
+  if (!texto || !hiloAbierto) return;
+  $("chatTexto").value = "";
+  const { data, error } = await sb.from("messages").insert({
+    annonce_id: hiloAbierto.anuncio_id, a: hiloAbierto.otro, texte: texto, de_nom: miNombre(),
+  }).select().single();
+  if (error) { $("chatTexto").value = texto; alert("No se pudo enviar: " + error.message); return; }
+  mensajes.set(data.id, data);
+  pintarChat(); pintarHilos();
+}
+$("btnEnviar").onclick = enviarMensaje;
+$("chatTexto").addEventListener("keydown", (e) => { if (e.key === "Enter") enviarMensaje(); });
+$("btnCerrarChat").onclick = cerrarChat;
+
+async function avisarMensaje(m) {
+  if (!avisos) return;
+  pitido();
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      const titulo = "💬 " + m.de_nom, cuerpo = m.texte.slice(0, 160);
+      if (reg) reg.showNotification(titulo, { body: cuerpo, icon: "icon-192.png", tag: "msg" + m.id });
+      else new Notification(titulo, { body: cuerpo, icon: "icon-192.png" });
+    } catch {}
+  }
+}
+
+// =====================================================================
+// MAPA + AVISOS DE CARRETERA
+// =====================================================================
+const TIPOS_ALERTA = {
+  atasco:     { ico: "🚗", txt: "Atasco",          horas: 1 },
+  accidente:  { ico: "💥", txt: "Accidente",       horas: 2 },
+  control:    { ico: "👮", txt: "Control",         horas: 2 },
+  obras:      { ico: "🚧", txt: "Obras",           horas: 24 },
+  peligro:    { ico: "⚠️", txt: "Peligro",         horas: 2 },
+  gasolinera: { ico: "⛽", txt: "Gasolinera 24h",  horas: 24 },
+};
+for (const t of Object.values(TIPOS_ALERTA)) t.txt = tr(t.txt);
+const alertas = new Map();
+let mapaMsgFijo = false;
+let mapa = null, capaAlertas = null, marcaYo = null, miPos = leer("miPos", null), vigilaGPS = null, centrado = false;
+
+function distanciaKm(a, b) {
+  const R = 6371, r = (x) => x * Math.PI / 180;
+  const dLa = r(b.lat - a.lat), dLo = r(b.lng - a.lng);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function abrirMapa() {
+  if (!window.L) { $("resumenMapa").textContent = "No se pudo cargar el mapa. Revisa tu conexión."; return; }
+  if (!mapa) {
+    mapa = L.map("mapa", { zoomControl: true }).setView(miPos ? [miPos.lat, miPos.lng] : [40.2, -3.7], miPos ? 10 : 6);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18, attribution: "© OpenStreetMap",
+    }).addTo(mapa);
+    capaAlertas = L.layerGroup().addTo(mapa);
+    pintarBotonesAlerta();
+  }
+  setTimeout(() => mapa.invalidateSize(), 50);
+  seguirGPS();
+  pintarAlertas();
+}
+
+function seguirGPS() {
+  if (vigilaGPS !== null || !("geolocation" in navigator)) return;
+  vigilaGPS = navigator.geolocation.watchPosition((p) => {
+    miPos = { lat: p.coords.latitude, lng: p.coords.longitude };
+    guardar("miPos", miPos);
+    actualizarPosPush();
+    if (mapa) {
+      if (!marcaYo) marcaYo = L.marker([miPos.lat, miPos.lng], { icon: L.divIcon({ className: "", html: '<div class="icoYo"></div>', iconSize: [16, 16] }), zIndexOffset: 1000 }).addTo(mapa);
+      else marcaYo.setLatLng([miPos.lat, miPos.lng]);
+      if (!centrado) { mapa.setView([miPos.lat, miPos.lng], 11); centrado = true; }
+    }
+    pintarAlertas();
+  }, () => {
+    $("resumenMapa").textContent = "Activa la ubicación (GPS) para ver los avisos cerca de ti y poder enviar uno.";
+  }, { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 });
+}
+
+function pintarBotonesAlerta() {
+  const cont = $("botonesAlerta"); cont.innerHTML = "";
+  for (const [k, t] of Object.entries(TIPOS_ALERTA)) {
+    const b = el("button");
+    b.append(el("span", null, t.ico), document.createTextNode(t.txt));
+    b.onclick = () => enviarAlerta(k);
+    cont.append(b);
+  }
+}
+
+async function enviarAlerta(tipo) {
+  const t = TIPOS_ALERTA[tipo];
+  if (!miPos) { alert("Necesito tu ubicación: activa el GPS y espera unos segundos."); seguirGPS(); return; }
+  if (!confirm(t.ico + " ¿Avisar de «" + t.txt + "» en tu posición actual?\n\nHazlo solo con el vehículo parado o si eres pasajero.")) return;
+  const nota = (prompt("Detalle opcional (ej: carril derecho, A-7 sentido Valencia):", "") || "").trim().slice(0, 200);
+  const expira = new Date(Date.now() + t.horas * 3600000).toISOString();
+  const { data, error } = await sb.from("alertes").insert({
+    type: tipo, lat: miPos.lat, lng: miPos.lng, note: nota || null, auteur_nom: miNombre(), expire_le: expira,
+  }).select().single();
+  if (error) { alert("No se pudo enviar el aviso: " + error.message); return; }
+  alertas.set(data.id, data);
+  pintarAlertas();
+  mapaMsgFijo = true;
+  $("resumenMapa").textContent = t.ico + " Aviso enviado. ¡Gracias! Desaparecerá solo en " + t.horas + " h.";
+}
+
+async function cargarAlertas() {
+  const { data, error } = await sb.from("alertes").select("*").order("cree_le", { ascending: false }).limit(500);
+  if (error) return;
+  alertas.clear();
+  for (const a of data) alertas.set(a.id, a);
+  pintarAlertas();
+}
+
+function pintarAlertas() {
+  const vivas = [...alertas.values()].filter(a => new Date(a.expire_le) > new Date());
+  if (vista === "mapa" && miPos) {
+    const cerca = vivas.filter(a => distanciaKm(miPos, a) <= 30).length;
+    if (!mapaMsgFijo)
+      $("resumenMapa").textContent = vivas.length + " aviso(s) activos · " + cerca + " a menos de 30 km de ti";
+  }
+  if (!capaAlertas) return;
+  capaAlertas.clearLayers();
+  for (const a of vivas) {
+    const t = TIPOS_ALERTA[a.type] || { ico: "📍", txt: a.type };
+    const m = L.marker([a.lat, a.lng], { icon: L.divIcon({ className: "", html: '<div class="icoAlerta">' + t.ico + '</div>', iconSize: [36, 36], iconAnchor: [18, 18] }) });
+    const caja = document.createElement("div");
+    caja.append(el("b", null, t.ico + " " + t.txt));
+    if (a.note) caja.append(el("div", null, a.note));
+    caja.append(el("div", null, "👤 " + a.auteur_nom + " · " + hace(a.cree_le)));
+    if (miPos) caja.append(el("div", null, "📏 a " + distanciaKm(miPos, a).toFixed(1) + " km"));
+    if (yo && a.auteur === yo.id) {
+      const b = el("button", null, "🗑 Ya no está, borrar");
+      b.onclick = async () => { const { error } = await sb.from("alertes").delete().eq("id", a.id); if (!error) { alertas.delete(a.id); pintarAlertas(); } };
+      caja.append(b);
+    }
+    m.bindPopup(caja);
+    capaAlertas.addLayer(m);
+  }
+}
+
+async function avisarAlerta(a) {
+  if (!avisos || !miPos || distanciaKm(miPos, a) > 30) return;
+  const t = TIPOS_ALERTA[a.type] || { ico: "📍", txt: a.type };
+  pitido();
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      const titulo = t.ico + " " + t.txt + " a " + distanciaKm(miPos, a).toFixed(0) + " km";
+      const cuerpo = (a.note || "Aviso de " + a.auteur_nom);
+      if (reg) reg.showNotification(titulo, { body: cuerpo, icon: "icon-192.png", tag: "alerta" + a.id });
+      else new Notification(titulo, { body: cuerpo, icon: "icon-192.png" });
+    } catch {}
+  }
+}
+// Quita del mapa los avisos caducados cada minuto
+setInterval(() => { if (capaAlertas) pintarAlertas(); }, 60000);
+
+// =====================================================================
+// REGRESO: qué sale desde la ciudad donde entregas
+// =====================================================================
+function ciudadEn(trozo, extra) {
+  const t = " " + sinAcentos(trozo).replace(/[^a-z0-9ñ]+/g, " ") + " ";
+  const cands = [...new Set([...(extra || []), ...CIUDADES_BASE])].sort((a, b) => b.length - a.length);
+  for (const c of cands) if (t.includes(" " + sinAcentos(c).replace(/[^a-z0-9ñ]+/g, " ") + " ")) return c;
+  return null;
+}
+function partesRuta(m) {   // separa salida / llegada del texto ("A → B", "A => B", "A - B"...)
+  const txt = (m.texte || "").replace(/#[\wÀ-ÿ]+/g, " ");
+  const sep = txt.match(/\s(?:→|➡️?|=>|->|>|–|—)\s/);
+  if (!sep) {   // DriiveMe: "Sabadell (08205) Oliva Salida de ..." -> salida / llegada sin flecha
+    const dm = txt.match(/(?:^|\n)\s*([^\n(]+?)\s*\([^)\n]*\)\s+([^\n(]+?)\s*(?:\([^)\n]*\)\s*)?Salida de\b/);
+    if (dm) return { antes: dm[1], despues: dm[2] };
+    // Drive Flow: "HOY O MAÑANA PORRIÑO ARACENA 160€ más IVA" -> dos palabras antes del precio
+    if (/#DriveFlow/i.test(m.texte || "")) {
+      const df = txt.match(/^\s*((?:(?:HOY|MAÑANA|MANANA|PASADO|URGENTE|O|Y|LUNES|MARTES|MIÉRCOLES|MIERCOLES|JUEVES|VIERNES|SÁBADO|SABADO|DOMINGO)\s+)*)(\p{Lu}[\p{L}'.-]*)\s+(\p{Lu}[\p{L}'.-]*)\s+\d+\s*€/u);
+      if (df) return { antes: df[2], despues: df[3] };
+    }
+    return null;
+  }
+  const i = sep.index;
+  const antes = txt.slice(Math.max(0, txt.lastIndexOf("\n", i) + 1), i);
+  const finLinea = txt.indexOf("\n", i + 1);
+  const despues = txt.slice(i + sep[0].length, finLinea < 0 ? undefined : finLinea);
+  return { antes, despues };
+}
+function nombreBruto(trozo, lado) {   // "Porriño (36475) - 82€" -> "Porriño"
+  let t = trozo.replace(/^.*:\s*/, "");                       // quita "Otoqi Drivers :"
+  t = t.split(/\(|\s[-–—|·]\s|,|\d{3,}|€/)[0].replace(/[^\p{L}\s'.-]/gu, " ").replace(/\s+/g, " ").trim();
+  if (lado === "antes") { const w = t.split(" "); t = w.slice(-3).join(" "); }
+  return t.length >= 2 && t.length <= 40 ? t : null;
+}
+function destinoDe(m) {
+  const p = partesRuta(m);
+  if (!p) return null;
+  return ciudadEn(p.despues, m.villes) || nombreBruto(p.despues, "despues");
+}
+function origenDe(m) {
+  const p = partesRuta(m);
+  if (!p) return null;
+  return ciudadEn(p.antes, m.villes) || nombreBruto(p.antes, "antes");
+}
+let regCiudad = null;
+function abrirRegreso(ciudad) {
+  regCiudad = ciudad;
+  $("dlCiudades").innerHTML = "";
+  for (const c of CIUDADES_BASE) { const o = document.createElement("option"); o.value = c; $("dlCiudades").append(o); }
+  $("miBase").value = leer("miBase", "");
+  pintarRegreso();
+  hoja("panelRegreso", true);
+}
+$("btnCerrarRegreso").onclick = () => hoja("panelRegreso", false);
+$("miBase").addEventListener("change", () => { guardar("miBase", $("miBase").value.trim()); pintarRegreso(); });
+function pintarRegreso() {
+  const ciudad = regCiudad, base = leer("miBase", ""), sc = sinAcentos(ciudad);
+  $("regTitulo").textContent = "🔙 Regreso desde " + ciudad;
+  const cont = $("regLista"); cont.innerHTML = "";
+  // 1) Transporte para volver a casa
+  if (base && sinAcentos(base) !== sc) {
+    const it = el("div", "regItem casa");
+    it.append(el("b", null, "🏠 Volver a " + base));
+    const o = encodeURIComponent(ciudad), d = encodeURIComponent(base);
+    const enlacesCasa = [
+      ["🗺️ Google Maps", "https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=" + o + "&destination=" + d],
+      ["🚗 BlaBlaCar", "https://www.blablacar.es/search?fn=" + o + "&tn=" + d + "&db=" + hoyISO() + "&seats=1"],
+      ["🚆 Trainline", "https://www.thetrainline.com/es"],
+      ["🚌 ALSA", "https://www.alsa.es/"],
+      ["🚌 FlixBus", "https://www.flixbus.es/"],
+      ["✈️ Vuelos", "https://www.google.com/travel/flights?q=" + encodeURIComponent("vuelos de " + ciudad + " a " + base + " " + hoyISO())],
+    ];
+    it.append(document.createElement("br"));
+    for (const [txt, url] of enlacesCasa) { const a = el("a", null, txt); a.href = url; a.target = "_blank"; a.rel = "noopener"; it.append(a); }
+    cont.append(it);
+  } else if (!base) {
+    cont.append(el("div", "regVacio", "💡 Escribe tu ciudad base arriba para ver cómo volver a casa."));
+  }
+  // 2) Misiones que salen de la ciudad
+  cont.append(el("h3", null, "🚗 Misiones que salen de " + ciudad));
+  const mis = [...misiones.values()].filter(m => {
+    const o = origenDe(m);
+    return o ? sinAcentos(o) === sc : false;
+  }).map(m => ({ m, aCasa: base && destinoDe(m) && sinAcentos(destinoDe(m)) === sinAcentos(base) }))
+    .sort((x, y) => (y.aCasa - x.aCasa) || (new Date(y.m.cree_le) - new Date(x.m.cree_le)));
+  if (!mis.length) cont.append(el("div", "regVacio", "Ninguna por ahora. Activa los avisos y elige " + ciudad + " en «Mis ciudades» para enterarte al momento."));
+  for (const { m, aCasa } of mis) {
+    const it = el("div", "regItem" + (aCasa ? " casa" : ""));
+    it.append(el("b", null, (aCasa ? "🏠 " : "") + (platDe(m) || "Misión") + " · " + hace(m.cree_le)));
+    it.append(el("div", "texto", limpiarTexto(m.texte)));
+    for (const b of enlaces(m)) { const a = el("a", null, textoBoton(b.text)); a.href = b.url; a.target = "_blank"; a.rel = "noopener"; it.append(a); }
+    cont.append(it);
+  }
+  // 3) Anuncios desde la ciudad
+  cont.append(el("h3", null, "📋 Anuncios desde " + ciudad));
+  const ans = [...anuncios.values()].filter(a => a.jour >= hoyISO() && sinAcentos(a.ville_depart) === sc && (a.type === "mision" || a.type === "billete" || a.type === "aller"));
+  if (!ans.length) cont.append(el("div", "regVacio", "Ningún anuncio desde " + ciudad + "."));
+  for (const a of ans) {
+    const t = TIPOS[a.type] || { ico: "📌", txt: a.type };
+    const it = el("div", "regItem");
+    it.append(el("b", null, t.ico + " " + t.txt + " · " + a.ville_depart + (a.ville_arrivee ? " → " + a.ville_arrivee : "") + " · " + fechaBonita(a.jour)));
+    if (a.message) it.append(el("div", "texto", a.message));
+    if (a.prix != null) it.append(el("div", "precio", "💶 " + Number(a.prix).toLocaleString(LOCALE) + " €"));
+    if (!yo || a.auteur !== yo.id) { const b = el("button", null, "💬 Contactar"); b.onclick = () => { hoja("panelRegreso", false); abrirChat(a.id, a.auteur, a.auteur_nom); }; it.append(b); }
+    cont.append(it);
+  }
+  // 4) Publicar "Busco un regreso"
+  const pub = el("button", "btn prim ancho", "📣 Publicar «Busco un regreso» desde " + ciudad);
+  pub.style.marginTop = "14px";
+  pub.onclick = () => {
+    hoja("panelRegreso", false);
+    $("btnNuevoAnuncio").onclick();
+    tipoForm = "retour"; pintarFormTipo();
+    $("aDesde").value = ciudad; $("aHasta").value = base || "";
+  };
+  cont.append(pub);
+}
+
+// ---------- Mini generador de PDF (texto + fotos JPEG), sin librerías ----------
+function PdfMini() {
+  const W = 595.28, H = 841.89;
+  const imgs = [];        // {bytes, w, h}
+  const pages = [];       // contenido de cada página (texto PDF)
+  let cur = null;
+  const enc = (s) => {    // texto -> bytes WinAnsi (cp1252), escapado para PDF
+    const extra = { "€": 128, "‚": 130, "„": 132, "…": 133, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "™": 153, "œ": 156, "Œ": 140, "Ÿ": 159 };
+    let out = "";
+    s = String(s).replace(/→|➡️?/g, "->").replace(/[←]/g, "<-");
+    for (const ch of s) {
+      let c = ch.codePointAt(0);
+      if (extra[ch]) c = extra[ch];
+      else if (c > 255 || (c >= 128 && c < 160)) c = 63;   // '?'
+      const k = String.fromCharCode(c);
+      out += (k === "(" || k === ")" || k === "\\") ? "\\" + k : k;
+    }
+    return out;
+  };
+  const api = {
+    W, H,
+    page() { cur = []; pages.push(cur); return api; },
+    text(x, y, s, size = 10, bold = false, color = "0 0 0") {
+      cur.push(`BT ${color} rg /${bold ? "F2" : "F1"} ${size} Tf ${x.toFixed(2)} ${(H - y).toFixed(2)} Td (${enc(tr(s))}) Tj ET`);
+      return api;
+    },
+    rect(x, y, w, h, fill = "0.95 0.95 0.95") {
+      cur.push(`${fill} rg ${x.toFixed(2)} ${(H - y - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+      return api;
+    },
+    line(x1, y1, x2, y2, color = "0.75 0.75 0.75") {
+      cur.push(`${color} RG 0.6 w ${x1.toFixed(2)} ${(H - y1).toFixed(2)} m ${x2.toFixed(2)} ${(H - y2).toFixed(2)} l S`);
+      return api;
+    },
+    // Ancho aproximado de un texto en Helvetica (para cortar líneas)
+    width(s, size = 10, bold = false) { return String(s).length * size * (bold ? 0.56 : 0.52); },
+    wrap(s, maxW, size = 10, bold = false) {
+      const out = [];
+      for (const par of String(s || "").split("\n")) {
+        let line = "";
+        for (const w of par.split(/\s+/)) {
+          const t = line ? line + " " + w : w;
+          if (api.width(t, size, bold) > maxW && line) { out.push(line); line = w; } else line = t;
+        }
+        out.push(line);
+      }
+      return out;
+    },
+    // bytes: Uint8Array de un JPEG
+    image(bytes, x, y, w, h) {
+      const dim = jpegSize(bytes);
+      if (!dim) return api;
+      let id = imgs.findIndex(i => i.bytes === bytes);
+      if (id < 0) { imgs.push({ bytes, w: dim.w, h: dim.h }); id = imgs.length - 1; }
+      // encaja la foto en la caja (w x h) manteniendo proporciones
+      const r = Math.min(w / dim.w, h / dim.h), iw = dim.w * r, ih = dim.h * r;
+      const ix = x + (w - iw) / 2, iy = y + (h - ih) / 2;
+      cur.push(`q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${ix.toFixed(2)} ${(H - iy - ih).toFixed(2)} cm /Im${id} Do Q`);
+      return api;
+    },
+    build() {
+      const parts = [], offs = [];
+      let len = 0;
+      const push = (p) => { const b = typeof p === "string" ? latin1(p) : p; parts.push(b); len += b.length; };
+      const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n`); for (const b of [].concat(body)) push(b); push(`\nendobj\n`); };
+      const nImg = imgs.length, firstPage = 5 + nImg;
+      push("%PDF-1.4\n%âãÏÓ\n");
+      obj(1, `<< /Type /Catalog /Pages 2 0 R >>`);
+      const kids = pages.map((_, i) => `${firstPage + i * 2} 0 R`).join(" ");
+      obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`);
+      obj(3, `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>`);
+      obj(4, `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>`);
+      imgs.forEach((im, i) => obj(5 + i, [
+        `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`,
+        im.bytes, `\nendstream`]));
+      const xo = imgs.map((_, i) => `/Im${i} ${5 + i} 0 R`).join(" ");
+      pages.forEach((c, i) => {
+        const pn = firstPage + i * 2, cn = pn + 1, body = latin1(c.join("\n"));
+        obj(pn, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << ${xo} >> >> /Contents ${cn} 0 R >>`);
+        obj(cn, [`<< /Length ${body.length} >>\nstream\n`, body, `\nendstream`]);
+      });
+      const total = firstPage + pages.length * 2, xref = len;
+      let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
+      for (let n = 1; n < total; n++) x += String(offs[n]).padStart(10, "0") + " 00000 n \n";
+      push(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+      const out = new Uint8Array(len); let p = 0;
+      for (const b of parts) { out.set(b, p); p += b.length; }
+      return out;
+    },
+  };
+  function latin1(s) { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; }
+  function jpegSize(b) {
+    if (b[0] !== 0xFF || b[1] !== 0xD8) return null;
+    let i = 2;
+    while (i < b.length) {
+      if (b[i] !== 0xFF) { i++; continue; }
+      const m = b[i + 1], L = (b[i + 2] << 8) | b[i + 3];
+      if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC)
+        return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
+      i += 2 + L;
+    }
+    return null;
+  }
+  return api;
+}
+
+// =====================================================================
+// PV DIGITAL: acta de estado del vehículo (salida + llegada)
+// =====================================================================
+const PV_FOTOS = [["frontal", "Frontal"], ["trasera", "Trasera"], ["izq", "Lateral izquierdo"],
+                  ["der", "Lateral derecho"], ["interior", "Interior"], ["cuadro", "Cuadro / km"]];
+const COMBUSTIBLE = ["Reserva", "1/4", "1/2", "3/4", "Lleno"].map(tr);
+for (const f of PV_FOTOS) f[1] = tr(f[1]);
+const pvs = new Map();
+let pvEd = null;   // edición en curso
+
+async function cargarPvs() {
+  if (!yo) return;
+  const { data, error } = await sb.from("pvs").select("*").order("cree_le", { ascending: false }).limit(200);
+  if (error) { $("listaPv").innerHTML = ""; $("listaPv").append(el("div", "vacio", "No se pudieron cargar los PV: " + error.message)); return; }
+  pvs.clear(); for (const p of data) pvs.set(p.id, p);
+  pintarPvs();
+}
+
+function fechaHora(iso) {
+  return new Date(iso).toLocaleString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function pintarPvs() {
+  const cont = $("listaPv"); cont.innerHTML = "";
+  if (!pvs.size) { cont.append(el("div", "vacio", "Todavía no tienes ningún PV.\nPulsa «Nuevo PV» al recoger un vehículo.")); cont.lastChild.style.whiteSpace = "pre-line"; return; }
+  for (const p of pvs.values()) {
+    const d = el("div", "pvCard");
+    const cab = el("div", "cab");
+    cab.append(el("span", "estadoPv " + (p.llegada ? "ok" : "pend"), p.llegada ? "✅ Entregado" : "⏳ En curso"),
+               el("span", "hace", fechaHora(p.cree_le)));
+    d.append(cab, el("div", "ruta", "🚗 " + p.matricula + (p.modelo ? " · " + p.modelo : "")));
+    const meta = el("div", "meta");
+    if (p.cliente) meta.append(el("span", null, "👤 " + p.cliente));
+    if (p.origen || p.destino) meta.append(el("span", null, "📍 " + (p.origen || "?") + " → " + (p.destino || "?")));
+    d.append(meta);
+    const acc = el("div", "acciones");
+    if (!p.llegada) { const b = el("button", "btn prim", "🏁 Entrega"); b.onclick = () => abrirPv(p.id, "llegada"); acc.append(b); }
+    const bp = el("button", "btn", "📄 PDF"); bp.onclick = () => compartirPdf(p, bp); acc.append(bp);
+    const bb = el("button", "btn", "🗑"); bb.style.flex = "0 0 52px"; bb.onclick = () => borrarPv(p); acc.append(bb);
+    d.append(acc);
+    cont.append(d);
+  }
+}
+
+$("btnNuevoPv").onclick = () => abrirPv(null, "salida");
+$("btnCerrarPv").onclick = () => { if (!pvEd || confirm("¿Salir sin guardar este PV?")) { pvEd = null; hoja("panelPv", false); } };
+
+function campo(label, id, attrs = {}) {
+  const l = el("label", null, label); l.htmlFor = id;
+  const i = el(attrs.tag || "input"); i.id = id;
+  for (const [k, v] of Object.entries(attrs)) if (k !== "tag") i.setAttribute(k, v);
+  return [l, i];
+}
+
+function abrirPv(id, etapa) {
+  const p = id ? pvs.get(id) : null;
+  pvEd = { id: id || crypto.randomUUID(), etapa, nuevo: !id, fotos: {}, extras: [], comb: null, firmado: false };
+  $("pvTitulo").textContent = etapa === "salida" ? "📝 Recogida (salida)" : "🏁 Entrega (llegada)";
+  const f = $("pvForm"); f.innerHTML = "";
+  if (!p) {
+    f.append(...campo("Matrícula *", "pvMat", { maxlength: 15, placeholder: "1234 ABC", autocapitalize: "characters" }),
+             ...campo("Marca y modelo", "pvMod", { maxlength: 60, placeholder: "Ej: Peugeot 208" }),
+             ...campo("Cliente / empresa", "pvCli", { maxlength: 80, placeholder: "Ej: Renting Levante SL" }),
+             ...campo("Email del cliente para la copia de RECOGIDA", "pvEma", { type: "email", maxlength: 120, placeholder: "cliente@empresa.com" }),
+             ...campo("Origen", "pvOri", { maxlength: 60, list: "dlCiudades" }),
+             ...campo("Destino", "pvDes", { maxlength: 60, list: "dlCiudades" }));
+  } else {
+    const r = el("div", "resumenPv");
+    r.append(el("b", null, "🚗 " + p.matricula + (p.modelo ? " · " + p.modelo : "")), el("br"),
+             document.createTextNode((p.cliente ? "👤 " + p.cliente + " · " : "") + "📍 " + (p.origen || "?") + " → " + (p.destino || "?")), el("br"),
+             document.createTextNode("Salida: " + fechaHora(p.salida.fecha) + " · " + p.salida.km + " km · " + p.salida.combustible));
+    f.append(r);
+  }
+  if (p) f.append(...campo("Email del cliente para la copia de ENTREGA", "pvEmaLl", { type: "email", maxlength: 120, placeholder: "cliente@empresa.com" }));
+  f.append(...campo("Kilometraje *", "pvKm", { type: "number", inputmode: "numeric", min: 0, placeholder: p ? "Mínimo " + p.salida.km : "Ej: 45210" }));
+  f.append(el("label", null, "Combustible / batería *"));
+  const cc = el("div", "chipsComb");
+  for (const c of COMBUSTIBLE) {
+    const b = el("button", "chip", c); b.type = "button";
+    b.onclick = () => { pvEd.comb = c; cc.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); };
+    cc.append(b);
+  }
+  f.append(cc);
+  f.append(el("label", null, "Fotos (toca para hacer la foto) *"));
+  const grid = el("div", "fotosGrid");
+  for (const [slot, nombre] of PV_FOTOS) grid.append(ranuraFoto(slot, nombre));
+  f.append(grid);
+  const bx = el("button", "btn ancho", "📷 Añadir otra foto (daños, detalles…)"); bx.type = "button"; bx.style.marginTop = "8px";
+  const ix = el("input"); ix.type = "file"; ix.accept = "image/*"; ix.multiple = true; ix.hidden = true;
+  const gx = el("div", "fotosGrid");
+  ix.onchange = () => {
+    for (const file of ix.files) {
+      if (pvEd.extras.length >= 8) break;
+      const n = pvEd.extras.length; pvEd.extras.push({ file, nota: "" });
+      const s = el("div", "fotoSlot lista"); const im = el("img"); im.src = URL.createObjectURL(file);
+      const lb = el("label", "tomar"); lb.append(im);
+      const nt = el("input"); nt.type = "text"; nt.placeholder = "Descripción del daño"; nt.maxLength = 120; nt.oninput = () => pvEd.extras[n].nota = nt.value;
+      s.append(el("b", null, "Foto extra " + (n + 1)), lb, nt); gx.append(s);
+    }
+    ix.value = "";
+  };
+  bx.onclick = () => ix.click();
+  f.append(bx, ix, gx);
+  f.append(...campo("Observaciones", "pvObs", { tag: "textarea", rows: 3, maxlength: 1000, placeholder: "Estado general, accesorios entregados (llaves, documentación, rueda de repuesto…)" }));
+  f.append(...campo("Nombre de quien firma *", "pvFirmante", { maxlength: 80, placeholder: etapa === "salida" ? "Persona que entrega el vehículo" : "Persona que recibe el vehículo" }));
+  f.append(el("label", null, "Firma del cliente *"));
+  const cv = el("canvas", "firmaCaja"); f.append(cv);
+  const bl = el("button", "btn", "Borrar firma"); bl.type = "button"; bl.style.marginTop = "6px";
+  f.append(bl);
+  const bg = el("button", "btn prim ancho", etapa === "salida" ? "💾 Guardar recogida" : "💾 Guardar entrega"); bg.type = "button";
+  const msg = el("div", "msg"); msg.id = "msgPv";
+  f.append(bg, msg);
+  hoja("panelPv", true);
+  $("dlCiudades").innerHTML = ""; for (const c of CIUDADES_BASE) { const o = document.createElement("option"); o.value = c; $("dlCiudades").append(o); }
+  setTimeout(() => prepararFirma(cv, bl), 60);
+  bg.onclick = () => guardarPv(bg);
+}
+
+function ranuraFoto(slot, nombre) {
+  const s = el("div", "fotoSlot");
+  const inp = el("input"); inp.type = "file"; inp.accept = "image/*"; inp.setAttribute("capture", "environment"); inp.hidden = true;
+  const lb = el("label", "tomar", "📷 " + nombre); lb.append(inp);
+  const nt = el("input"); nt.type = "text"; nt.placeholder = "Daños (opcional)"; nt.maxLength = 120;
+  nt.oninput = () => { if (pvEd.fotos[slot]) pvEd.fotos[slot].nota = nt.value; else pvEd.fotos[slot] = { file: null, nota: nt.value }; };
+  inp.onchange = () => {
+    const file = inp.files[0]; if (!file) return;
+    pvEd.fotos[slot] = { file, nota: nt.value };
+    lb.textContent = ""; const im = el("img"); im.src = URL.createObjectURL(file); lb.append(im, inp);
+    s.classList.add("lista");
+  };
+  s.append(el("b", null, nombre), lb, nt);
+  return s;
+}
+
+function prepararFirma(cv, btnBorrar) {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const ctx = cv.getContext("2d");
+  const limpiar = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height); pvEd && (pvEd.firmado = false); };
+  limpiar();
+  ctx.lineWidth = 2.5 * dpr; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0f172a";
+  let dib = false, last = null;
+  const pos = (e) => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * dpr, (e.clientY - b.top) * dpr]; };
+  cv.onpointerdown = (e) => { dib = true; last = pos(e); cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = (e) => {
+    if (!dib) return;
+    const p = pos(e); ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke(); last = p;
+    if (pvEd) pvEd.firmado = true;
+  };
+  cv.onpointerup = cv.onpointercancel = () => { dib = false; };
+  btnBorrar.onclick = limpiar;
+  pvEd.canvas = cv;
+}
+
+// Reduce la foto (máx. 1280 px), la gira bien y le pone fecha y hora encima
+async function comprimirFoto(file, sello) {
+  let img;
+  try { img = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch { img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); }); }
+  const r = Math.min(1, 1280 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+  const x = c.getContext("2d"); x.drawImage(img, 0, 0, c.width, c.height);
+  const fs = Math.max(14, Math.round(c.width / 45));
+  x.font = "bold " + fs + "px sans-serif";
+  const w = x.measureText(sello).width + fs;
+  x.fillStyle = "rgba(0,0,0,.55)"; x.fillRect(0, c.height - fs * 1.8, w, fs * 1.8);
+  x.fillStyle = "#fff"; x.fillText(sello, fs / 2, c.height - fs * 0.6);
+  return await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.72));
+}
+
+async function subirPv(ruta, blob) {
+  const { error } = await sb.storage.from("pv").upload(ruta, blob, { contentType: "image/jpeg", upsert: true });
+  if (error) throw new Error(error.message);
+  return ruta;
+}
+
+async function guardarPv(boton) {
+  const ed = pvEd, p = ed.nuevo ? null : pvs.get(ed.id);
+  const km = Number($("pvKm").value);
+  const firmante = $("pvFirmante").value.trim();
+  if (ed.nuevo && !$("pvMat").value.trim()) return mensaje("msgPv", "Escribe la matrícula.", "error");
+  if (!$("pvKm").value || km < 0) return mensaje("msgPv", "Escribe el kilometraje.", "error");
+  if (p && km < Number(p.salida.km)) return mensaje("msgPv", "El kilometraje de llegada es menor que el de salida (" + p.salida.km + ").", "error");
+  if (!ed.comb) return mensaje("msgPv", "Elige el nivel de combustible / batería.", "error");
+  const conFoto = PV_FOTOS.filter(([s]) => ed.fotos[s] && ed.fotos[s].file);
+  if (!conFoto.length) return mensaje("msgPv", "Haz al menos una foto del vehículo.", "error");
+  if (!firmante) return mensaje("msgPv", "Escribe el nombre de quien firma.", "error");
+  if (!ed.firmado) return mensaje("msgPv", "Falta la firma del cliente.", "error");
+  const faltan = PV_FOTOS.slice(0, 4).filter(([s]) => !(ed.fotos[s] && ed.fotos[s].file)).map(([, n]) => n);
+  if (faltan.length && !confirm("Faltan fotos: " + faltan.join(", ") + ".\n¿Guardar de todas formas?")) return;
+  const emailEnvio = ($(ed.nuevo ? "pvEma" : "pvEmaLl").value || "").trim();
+  if (emailEnvio && !/^\S+@\S+\.\S+$/.test(emailEnvio)) return mensaje("msgPv", "El email del cliente no es válido.", "error");
+  if (!emailEnvio && !confirm("No has escrito el email del cliente: NO se enviará la copia del PV automáticamente.\n¿Guardar igualmente?")) return;
+  boton.disabled = true;
+  try {
+    const ahora = new Date(), carpeta = yo.id + "/" + ed.id + "/" + ed.etapa + "-";
+    const sello = tr(ed.etapa === "salida" ? "SALIDA" : "LLEGADA") + " " + fechaHora(ahora.toISOString()) + " · " + km + " km";
+    const fotos = [];
+    let n = 0; const total = conFoto.length + ed.extras.length;
+    for (const [slot, nombre] of PV_FOTOS) {
+      const f = ed.fotos[slot]; if (!f || !f.file) continue;
+      mensaje("msgPv", "Subiendo fotos… " + (++n) + "/" + total);
+      const blob = await comprimirFoto(f.file, sello);
+      fotos.push({ slot, label: nombre, nota: (f.nota || "").trim(), path: await subirPv(carpeta + slot + ".jpg", blob) });
+    }
+    for (let i = 0; i < ed.extras.length; i++) {
+      mensaje("msgPv", "Subiendo fotos… " + (++n) + "/" + total);
+      const blob = await comprimirFoto(ed.extras[i].file, sello);
+      fotos.push({ slot: "extra" + i, label: "Foto extra " + (i + 1), nota: (ed.extras[i].nota || "").trim(), path: await subirPv(carpeta + "extra" + i + ".jpg", blob) });
+    }
+    mensaje("msgPv", "Guardando firma…");
+    const firma = await new Promise(ok => ed.canvas.toBlob(ok, "image/jpeg", 0.85));
+    const etapaDatos = {
+      fecha: ahora.toISOString(), km, combustible: ed.comb, observaciones: $("pvObs").value.trim(),
+      firmante, firma: await subirPv(carpeta + "firma.jpg", firma), fotos,
+      lat: miPos ? miPos.lat : null, lng: miPos ? miPos.lng : null, conductor: miNombre(),
+    };
+    let res;
+    if (ed.nuevo) {
+      res = await sb.from("pvs").insert({
+        id: ed.id, matricula: $("pvMat").value.trim().toUpperCase(), modelo: $("pvMod").value.trim() || null,
+        cliente: $("pvCli").value.trim() || null, email_cliente: $("pvEma").value.trim() || null,
+        origen: $("pvOri").value.trim() || null, destino: $("pvDes").value.trim() || null, salida: etapaDatos,
+      }).select().single();
+    } else {
+      res = await sb.from("pvs").update({ llegada: etapaDatos, email_llegada: emailEnvio || null }).eq("id", ed.id).select().single();
+    }
+    if (res.error) throw new Error(res.error.message);
+    pvs.set(res.data.id, res.data);
+    pvEd = null; hoja("panelPv", false); pintarPvs();
+    if (emailEnvio) {
+      const r = await enviarPvAuto(res.data, ed.etapa);
+      if (r.ok) alert("✅ PV guardado.\n📧 Copia enviada a " + emailEnvio + ".");
+      else if (confirm("✅ PV guardado, pero la copia NO se pudo enviar a " + emailEnvio + " (" + r.error + ").\n¿Quieres compartir el PDF a mano (email, WhatsApp…)?")) compartirPdf(res.data);
+    } else if (confirm("✅ PV guardado.\n¿Quieres enviar el PDF ahora (email, WhatsApp…)?")) compartirPdf(res.data);
+  } catch (e) {
+    mensaje("msgPv", "Error: " + e.message + ". Revisa tu conexión y vuelve a pulsar Guardar.", "error");
+  } finally { boton.disabled = false; }
+}
+
+async function borrarPv(p) {
+  if (!confirm("¿Borrar definitivamente el PV de " + p.matricula + " y sus fotos?")) return;
+  const rutas = [];
+  for (const e of [p.salida, p.llegada]) if (e) { rutas.push(e.firma); for (const f of e.fotos || []) rutas.push(f.path); }
+  if (rutas.length) await sb.storage.from("pv").remove(rutas);
+  const { error } = await sb.from("pvs").delete().eq("id", p.id);
+  if (!error) { pvs.delete(p.id); pintarPvs(); }
+}
+
+// ---------- PDF del PV ----------
+async function bytesDe(ruta) {
+  const { data, error } = await sb.storage.from("pv").download(ruta);
+  if (error) return null;
+  return new Uint8Array(await data.arrayBuffer());
+}
+
+async function crearPdfPv(p) {
+  const d = PdfMini(), M = 40, AN = d.W - 2 * M;
+  let y = 0, pag = 0;
+  const pie = () => d.text(M, d.H - 22, "Documento generado con Rutivo · " + new Date().toLocaleDateString(LOCALE) + " · pág. " + pag, 8, false, "0.45 0.45 0.45");
+  const nuevaPag = () => { if (pag) pie(); d.page(); pag++; y = M; };
+  const sitio = (h) => { if (y + h > d.H - 45) nuevaPag(); };
+  const fila = (etq, val) => {
+    const lineas = d.wrap(val || "—", AN - 140, 10);
+    sitio(14 * lineas.length + 2);
+    d.text(M, y + 10, etq, 10, true, "0.3 0.3 0.3");
+    lineas.forEach((l, i) => d.text(M + 140, y + 10 + i * 14, l, 10));
+    y += 14 * lineas.length + 2;
+  };
+  nuevaPag();
+  d.rect(M, y, AN, 46, "0.086 0.639 0.290");
+  d.text(M + 14, y + 20, "ACTA DE ESTADO DEL VEHÍCULO", 15, true, "1 1 1");
+  d.text(M + 14, y + 36, "Rutivo · Transporte de vehículos", 9, false, "1 1 1");
+  y += 62;
+  fila("Matrícula", p.matricula); fila("Vehículo", p.modelo); fila("Cliente", p.cliente);
+  fila("Email cliente", p.email_cliente); fila("Trayecto", (p.origen || "?") + " → " + (p.destino || "?"));
+  fila("Conductor", (p.salida && p.salida.conductor) || miNombre());
+  if (p.salida && p.llegada) fila("Km recorridos", String(Number(p.llegada.km) - Number(p.salida.km)) + " km");
+  for (const [clave, titulo] of [["salida", "RECOGIDA (SALIDA)"], ["llegada", "ENTREGA (LLEGADA)"]]) {
+    const e = p[clave]; if (!e) continue;
+    sitio(60); y += 10;
+    d.rect(M, y, AN, 22, "0.92 0.95 0.93"); d.text(M + 10, y + 15, titulo, 11, true, "0.05 0.35 0.15"); y += 30;
+    fila("Fecha y hora", fechaHora(e.fecha)); fila("Kilometraje", e.km + " km"); fila("Combustible", e.combustible);
+    if (e.lat != null) fila("Ubicación GPS", e.lat.toFixed(5) + ", " + e.lng.toFixed(5));
+    if (e.observaciones) fila("Observaciones", e.observaciones);
+    const fotos = e.fotos || [], cw = (AN - 12) / 2, ch = 165;
+    for (let i = 0; i < fotos.length; i += 2) {
+      const par = fotos.slice(i, i + 2);
+      const notasH = Math.max(...par.map(f => f.nota ? d.wrap(f.nota, cw, 8).length * 10 : 0));
+      sitio(ch + 22 + notasH); y += 6;
+      for (let k = 0; k < par.length; k++) {
+        const f = par[k], x = M + k * (cw + 12), b = await bytesDe(f.path);
+        d.rect(x, y, cw, ch, "0.96 0.96 0.96");
+        if (b) d.image(b, x, y, cw, ch);
+        d.text(x, y + ch + 11, f.label, 9, true);
+        if (f.nota) d.wrap("Daños: " + f.nota, cw, 8).forEach((l, j) => d.text(x, y + ch + 22 + j * 10, l, 8, false, "0.7 0.1 0.1"));
+      }
+      y += ch + 16 + notasH;
+    }
+    sitio(130); y += 10;
+    d.text(M, y + 10, "Firma de " + e.firmante + ":", 10, true);
+    const fb = await bytesDe(e.firma);
+    d.rect(M, y + 16, 220, 90, "0.98 0.98 0.98");
+    if (fb) d.image(fb, M, y + 16, 220, 90);
+    d.line(M, y + 108, M + 220, y + 108);
+    y += 122;
+  }
+  pie();
+  return d.build();
+}
+
+// Envío automático de la copia del PV al cliente (función enviar-pv, vía Resend)
+async function enviarPvAuto(p, etapa) {
+  try {
+    const bytes = await crearPdfPv(p);
+    let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    const { data, error } = await sb.functions.invoke("enviar-pv", { body: { pv_id: p.id, etapa, pdf_base64: btoa(bin) } });
+    if (error) return { ok: false, error: error.message };
+    if (!data || !data.ok) return { ok: false, error: (data && data.error) || "error desconocido" };
+    return { ok: true };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+
+async function compartirPdf(p, boton) {
+  const txt0 = boton ? boton.textContent : "";
+  if (boton) { boton.disabled = true; boton.textContent = "⏳ Creando…"; }
+  try {
+    const bytes = await crearPdfPv(p);
+    const nombre = "PV_" + p.matricula.replace(/\W+/g, "") + "_" + (p.llegada || p.salida).fecha.slice(0, 10) + ".pdf";
+    const file = new File([bytes], nombre, { type: "application/pdf" });
+    const texto = "Acta de estado del vehículo " + p.matricula + (p.modelo ? " (" + p.modelo + ")" : "") + " – " + (p.llegada ? "entrega" : "recogida") + ".";
+    const textoTr = tr(texto);
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: nombre, text: textoTr }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = el("a"); a.href = URL.createObjectURL(file); a.download = nombre; document.body.append(a); a.click(); a.remove();
+    if (p.email_cliente) location.href = "mailto:" + encodeURIComponent(p.email_cliente) + "?subject=" + encodeURIComponent(textoTr) + "&body=" + encodeURIComponent(tr("Hola,\n\nAdjunto el PV del vehículo " + p.matricula + ".\n\nSaludos,\n" + miNombre()));
+  } catch (e) { alert("No se pudo crear el PDF: " + e.message); }
+  finally { if (boton) { boton.disabled = false; boton.textContent = txt0; } }
+}
+
+// =====================================================================
+// NOTIFICACIONES PUSH (llegan aunque la app esté cerrada)
+// =====================================================================
+const VAPID_PUBLICA = "BPQ0jKR-ToWxKq0STkqFNrDDXq2Tkkey_kxPYvMrcKusaAEQYFzx94atgeja4ara33rNe9FysOhEm-N9EWCzBPY";
+let posPushGuardada = leer("posPush", null);
+function b64aBytes(b64) {
+  const p = "=".repeat((4 - b64.length % 4) % 4), s = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+async function miSuscripcion(crear) {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub && crear) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64aBytes(VAPID_PUBLICA) });
+  return sub;
+}
+async function activarPush() {
+  try {
+    if (!yo || !("Notification" in window) || Notification.permission !== "granted") return;
+    const sub = await miSuscripcion(true);
+    if (!sub) return;
+    const j = sub.toJSON();
+    const fila = { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, villes: [...misCiudades], paises: paisesPlat, plats: [...plataformas], maj: new Date().toISOString() };
+    if (miPos) { fila.lat = miPos.lat; fila.lng = miPos.lng; posPushGuardada = miPos; guardar("posPush", miPos); }
+    let { error } = await sb.from("push_abos").upsert(fila, { onConflict: "endpoint" });
+    if (error && /plats/i.test(error.message)) {   // columna "plats" aún no creada en Supabase
+      delete fila.plats;
+      ({ error } = await sb.from("push_abos").upsert(fila, { onConflict: "endpoint" }));
+    }
+    if (error && /paises/i.test(error.message)) {   // columna "paises" aún no creada en Supabase
+      delete fila.paises;
+      ({ error } = await sb.from("push_abos").upsert(fila, { onConflict: "endpoint" }));
+    }
+    if (error) console.warn("push_abos:", error.message);
+  } catch (e) { console.warn("Push no disponible:", e); }
+}
+function actualizarPosPush() {   // guarda la posición solo si te has movido más de 5 km
+  if (!avisos || !miPos) return;
+  if (posPushGuardada && distanciaKm(posPushGuardada, miPos) < 5) return;
+  activarPush();
+}
+async function borrarPush() {
+  try {
+    const sub = await miSuscripcion(false);
+    if (sub && yo) await sb.from("push_abos").delete().eq("endpoint", sub.endpoint);
+    return sub;
+  } catch { return null; }
+}
+async function desactivarPush() { const sub = await borrarPush(); try { if (sub) await sub.unsubscribe(); } catch {} }
+// Si se pulsa una notificación con la app abierta, ir a la pestaña correcta
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => {
+  if (e.data && e.data.vista && yo) cambiarVista(e.data.vista);
+});
+
+// ---------- Panel: países por plataforma ----------
+function nPlatConPais() { return Object.values(paisesPlat).filter(l => l && l.length).length; }
+function pintarBotonPaises() { $("btnPaises").textContent = "🌍 Países" + (nPlatConPais() ? " (" + nPlatConPais() + ")" : ""); }
+function pintarPaises() {
+  const plats = [...new Set([...PLATAFORMAS.map(p => p[0]), ...[...misiones.values()].map(platDe).filter(Boolean), ...Object.keys(paisesPlat)])].sort();
+  const cont = $("listaPaises"); cont.innerHTML = "";
+  for (const p of plats) {
+    const elegidos = new Set(paisesPlat[p] || []);
+    const it = el("div", "regItem");
+    it.append(el("b", null, p), el("span", "hace", "  " + (elegidos.size ? [...elegidos].join(", ") : tr("todos los países"))));
+    const fila = el("div", "chips envolver"); fila.style.paddingTop = "8px";
+    for (const [c, bandera] of PAISES) {
+      const b = el("button", "chip" + (elegidos.has(c) ? " on" : ""), bandera + " " + c);
+      b.onclick = () => {
+        elegidos.has(c) ? elegidos.delete(c) : elegidos.add(c);
+        if (elegidos.size) paisesPlat[p] = [...elegidos]; else delete paisesPlat[p];
+        guardar("paisesPlat", paisesPlat); pintarPaises();
+      };
+      fila.append(b);
+    }
+    it.append(fila);
+    cont.append(it);
+  }
+}
+function cerrarPaises() {
+  if (!$("panelPaises").classList.contains("abierto")) return;
+  hoja("panelPaises", false); pintarBotonPaises(); pintar();
+  if (avisos) activarPush();
+}
+$("btnPaises").onclick = () => { pintarPaises(); hoja("panelPaises", true); };
+$("btnPaisesListo").onclick = cerrarPaises;
+pintarBotonPaises();
+
+iniciarIdioma();
+pintarAvisos();
+pintar();
+comprobarAcceso();
+</script>
+<script>
+// ======================================================================
+// Modo coche: lee las misiones nuevas en voz alta y escucha "sí" / "no".
+// Necesita la app abierta con la pantalla encendida (límite de los navegadores).
+// ======================================================================
+const VOZ = {
+  es: { boton: "🚗 Modo coche", titulo: "🚗 Modo coche", espera: "Esperando misiones nuevas…", activo: "Modo coche activado. Te leeré las misiones nuevas. Responde sí para abrir, no para pasar.",
+    nueva: "Nueva misión.", pregunta: "¿La quieres? Di sí o no.", escucho: "🎙️ Te escucho… di «sí» o «no»", habla: "🔊 Leyendo…", abro: "Abro la misión.", paso: "Misión descartada.",
+    sinEnlace: "Esta misión no tiene enlace.", norep: "No te he entendido. Di sí o no.", si: "✅ Sí, abrir", no: "⏭️ Siguiente", probar: "🧪 Probar", salir: "⏹️ Salir", adios: "Modo coche desactivado.",
+    sinMisiones: "No hay misiones para probar.", sinVoz: "Este navegador no sabe leer en voz alta.", sinMic: "Sin micrófono: usa los botones grandes.",
+    aviso: "Úsalo solo con el vehículo parado o respetando la ley local.",
+    SI: "si vale abre abrir quiero ok dale", NO: "no siguiente ignora paso pasa", REP: "repite repetir otra", STOP: "para parar salir stop termina" },
+  en: { boton: "🚗 Car mode", titulo: "🚗 Car mode", espera: "Waiting for new missions…", activo: "Car mode on. I will read new missions aloud. Say yes to open, no to skip.",
+    nueva: "New mission.", pregunta: "Do you want it? Say yes or no.", escucho: "🎙️ Listening… say “yes” or “no”", habla: "🔊 Reading…", abro: "Opening the mission.", paso: "Mission skipped.",
+    sinEnlace: "This mission has no link.", norep: "I did not understand. Say yes or no.", si: "✅ Yes, open", no: "⏭️ Next", probar: "🧪 Test", salir: "⏹️ Exit", adios: "Car mode off.",
+    sinMisiones: "No missions to test.", sinVoz: "This browser cannot read aloud.", sinMic: "No microphone: use the big buttons.",
+    aviso: "Use only while parked or as local law allows.",
+    SI: "yes yeah yep open ok okay sure", NO: "no next skip ignore pass", REP: "repeat again", STOP: "stop exit quit end" },
+  fr: { boton: "🚗 Mode voiture", titulo: "🚗 Mode voiture", espera: "En attente de nouvelles missions…", activo: "Mode voiture activé. Je vous lirai les nouvelles missions. Dites oui pour ouvrir, non pour passer.",
+    nueva: "Nouvelle mission.", pregunta: "Vous la voulez ? Dites oui ou non.", escucho: "🎙️ Je vous écoute… dites « oui » ou « non »", habla: "🔊 Lecture…", abro: "J'ouvre la mission.", paso: "Mission ignorée.",
+    sinEnlace: "Cette mission n'a pas de lien.", norep: "Je n'ai pas compris. Dites oui ou non.", si: "✅ Oui, ouvrir", no: "⏭️ Suivante", probar: "🧪 Tester", salir: "⏹️ Quitter", adios: "Mode voiture désactivé.",
+    sinMisiones: "Aucune mission à tester.", sinVoz: "Ce navigateur ne sait pas lire à voix haute.", sinMic: "Pas de micro : utilisez les gros boutons.",
+    aviso: "À utiliser seulement à l'arrêt ou selon la loi locale.",
+    SI: "oui ouvre ouvrir ok daccord accord", NO: "non suivante suivant ignore passe", REP: "repete repeter encore", STOP: "stop arrete arreter quitter" },
+  de: { boton: "🚗 Automodus", titulo: "🚗 Automodus", espera: "Warte auf neue Aufträge…", activo: "Automodus an. Ich lese neue Aufträge vor. Sagen Sie ja zum Öffnen, nein zum Überspringen.",
+    nueva: "Neuer Auftrag.", pregunta: "Möchten Sie ihn? Sagen Sie ja oder nein.", escucho: "🎙️ Ich höre… sagen Sie „ja“ oder „nein“", habla: "🔊 Lese vor…", abro: "Ich öffne den Auftrag.", paso: "Auftrag übersprungen.",
+    sinEnlace: "Dieser Auftrag hat keinen Link.", norep: "Nicht verstanden. Sagen Sie ja oder nein.", si: "✅ Ja, öffnen", no: "⏭️ Weiter", probar: "🧪 Testen", salir: "⏹️ Beenden", adios: "Automodus aus.",
+    sinMisiones: "Keine Aufträge zum Testen.", sinVoz: "Dieser Browser kann nicht vorlesen.", sinMic: "Kein Mikrofon: nutzen Sie die großen Tasten.",
+    aviso: "Nur im Stand oder nach örtlichem Recht nutzen.",
+    SI: "ja jawohl offnen ok okay klar", NO: "nein weiter nachste uberspringen", REP: "wiederholen nochmal", STOP: "stop stopp beenden ende" },
+  it: { boton: "🚗 Modalità auto", titulo: "🚗 Modalità auto", espera: "In attesa di nuove missioni…", activo: "Modalità auto attiva. Leggerò le nuove missioni. Di' sì per aprire, no per saltare.",
+    nueva: "Nuova missione.", pregunta: "La vuoi? Di' sì o no.", escucho: "🎙️ Ti ascolto… di' «sì» o «no»", habla: "🔊 Lettura…", abro: "Apro la missione.", paso: "Missione saltata.",
+    sinEnlace: "Questa missione non ha un link.", norep: "Non ho capito. Di' sì o no.", si: "✅ Sì, apri", no: "⏭️ Avanti", probar: "🧪 Prova", salir: "⏹️ Esci", adios: "Modalità auto disattivata.",
+    sinMisiones: "Nessuna missione da provare.", sinVoz: "Questo browser non sa leggere ad alta voce.", sinMic: "Nessun microfono: usa i pulsanti grandi.",
+    aviso: "Usalo solo a veicolo fermo o secondo la legge locale.",
+    SI: "si apri aprila ok va bene voglio", NO: "no avanti prossima ignora salta", REP: "ripeti ripetere", STOP: "stop fermati esci basta" },
+  pt: { boton: "🚗 Modo carro", titulo: "🚗 Modo carro", espera: "A aguardar novas missões…", activo: "Modo carro ativado. Vou ler as novas missões. Diga sim para abrir, não para saltar.",
+    nueva: "Nova missão.", pregunta: "Quer? Diga sim ou não.", escucho: "🎙️ A ouvir… diga «sim» ou «não»", habla: "🔊 A ler…", abro: "A abrir a missão.", paso: "Missão ignorada.",
+    sinEnlace: "Esta missão não tem ligação.", norep: "Não percebi. Diga sim ou não.", si: "✅ Sim, abrir", no: "⏭️ Seguinte", probar: "🧪 Testar", salir: "⏹️ Sair", adios: "Modo carro desativado.",
+    sinMisiones: "Sem missões para testar.", sinVoz: "Este navegador não sabe ler em voz alta.", sinMic: "Sem microfone: use os botões grandes.",
+    aviso: "Use apenas com o veículo parado ou conforme a lei local.",
+    SI: "sim abre abrir quero ok pode", NO: "nao seguinte ignora passa proxima", REP: "repete repetir outra", STOP: "para parar sair stop termina" },
+};
+const V = VOZ[idioma] || VOZ.es;
+const VSET = (k) => new Set(V[k].split(" "));
+const SINORM = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z\s]/g, " ");
+
+let cocheGen = 0;
+let cocheOn = false, cocheOcupado = false, cocheCola = [], cocheActual = null, cocheIntentos = 0, cocheRec = null, cocheLock = null, cocheTimer = null;
+
+function cocheTextos() {
+  $("btnCoche").textContent = V.boton;
+  $("cocheTitulo").textContent = V.titulo;
+  $("cocheSi").textContent = V.si; $("cocheNo").textContent = V.no;
+  $("cocheProbar").textContent = V.probar; $("cocheSalir").textContent = V.salir;
+}
+cocheTextos();
+function cocheEstado(t) { $("cocheEstado").textContent = t || ""; }
+function cocheMostrar(m) {
+  const box = $("cocheMision");
+  box.textContent = "";
+  if (!m) { box.textContent = V.espera; const s = document.createElement("small"); s.textContent = V.aviso; box.append(s); return; }
+  box.textContent = (platDe(m) || "") + ((m.villes || []).length ? " · " + m.villes.join(", ") : "") + "\n\n" + limpiarTexto(m.texte).slice(0, 400);
+}
+function textoVoz(m) {
+  let t = limpiarTexto(m.texte).replace(/Nueva misión|Nouvelle mission|New mission|Neuer Auftrag/gi, " ").replace(/https?:\/\/\S+/g, " ").replace(/[\p{Extended_Pictographic}️]/gu, " ").replace(/[→➜➔]/g, " - ").replace(/\s+/g, " ").trim().slice(0, 220);
+  const ruta = partesRuta(m);
+  const o = ruta ? origenDe(m) : null, d = ruta ? destinoDe(m) : null;
+  const mp = limpiarTexto(m.texte).match(/(\d[\d.,]{0,8})\s*€/);
+  let lugar = (o && d) ? o + " " + V.hacia + " " + d : (m.villes || []).join(", ");
+  if (!lugar) lugar = t.slice(0, 120);
+  return [V.nueva, platDe(m) || "", lugar, mp ? mp[1] + " " + V.euros : "", V.pregC].filter(Boolean).map(x => /[.?!]$/.test(x) ? x : x + ".").join(" ");
+}
+function cocheHablar(texto, fin) {
+  if (!("speechSynthesis" in window)) { cocheEstado(V.sinVoz); if (fin) fin(); return; }
+  let hecho = false;
+  const g = ++cocheGen;
+  const acabar = () => { if (hecho || g !== cocheGen) return; hecho = true; clearTimeout(cocheTimer); if (fin) fin(); };
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = LOCALE; u.rate = 1.0;
+    u.onend = acabar; u.onerror = acabar;
+    cocheEstado(V.habla);
+    speechSynthesis.speak(u);
+    cocheTimer = setTimeout(acabar, 5000 + texto.length * 90);   // por si el navegador no avisa del final
+  } catch { acabar(); }
+}
+function cocheCortar() {   // para la voz y el micro sin que se disparen sus "fin"
+  cocheGen++; clearTimeout(cocheTimer);
+  try { speechSynthesis.cancel(); } catch {}
+  if (cocheRec) { cocheRec.cancel(); cocheRec = null; }
+}
+function cocheEscuchar(fin) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { cocheEstado(V.sinMic); return; }   // sin reconocimiento: solo botones
+  let hecho = false;
+  const acabar = (t) => { if (hecho) return; hecho = true; clearTimeout(cocheTimer); try { rec.stop(); } catch {} cocheRec = null; fin(t); };
+  const rec = new SR();
+  cocheRec = { cancel: () => { hecho = true; clearTimeout(cocheTimer); try { rec.abort(); } catch {} } };
+  rec.lang = LOCALE; rec.interimResults = false; rec.maxAlternatives = 3; rec.continuous = false;
+  rec.onresult = (e) => {
+    const alts = [];
+    for (const r of e.results) for (let i = 0; i < r.length; i++) alts.push(r[i].transcript);
+    acabar(alts.join(" "));
+  };
+  rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { cocheEstado(V.sinMic); hecho = true; cocheRec = null; return; } acabar(null); };
+  rec.onend = () => acabar(null);
+  cocheEstado(V.escucho);
+  try { rec.start(); cocheTimer = setTimeout(() => acabar(null), 9000); } catch { acabar(null); }
+}
+function cocheLeer(m) {   // lee la misión corta; mientras habla se puede decir sí / no / repite / stop
+  cocheHablar(textoVoz(m), () => { if (cocheRec) { cocheRec.cancel(); cocheRec = null; } cocheEscuchar(cocheDecidir); });
+  cocheInterrumpir(m);
+}
+function cocheInterrumpir(m) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  let hecho = false, reinicios = 0;
+  const mine = { cancel: () => { hecho = true; try { rec.abort(); } catch {} } };
+  const rec = new SR();
+  cocheRec = mine;
+  rec.lang = LOCALE; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+  rec.onresult = (e) => {
+    if (hecho) return;
+    let t = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) t += " " + e.results[i][0].transcript;
+    const tk = SINORM(t).split(/\s+/).filter(Boolean);
+    const has = (k) => { const S = VSET(k); return tk.some(x => S.has(x)); };
+    if (!(has("STOP") || has("NO") || has("SI") || has("REP"))) return;
+    hecho = true; try { rec.abort(); } catch {}
+    if (cocheRec === mine) cocheRec = null;
+    cocheCortar();                       // corta la voz al instante
+    if (cocheOn && cocheActual === m) cocheDecidir(t);
+  };
+  rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { hecho = true; if (cocheRec === mine) cocheRec = null; } };
+  rec.onend = () => { if (!hecho && reinicios++ < 8) { try { rec.start(); } catch {} } };
+  try { rec.start(); } catch { hecho = true; if (cocheRec === mine) cocheRec = null; }
+}
+function cocheCiclo() {
+  if (!cocheOn || cocheOcupado) return;
+  const m = cocheCola.shift();
+  if (!m) { cocheActual = null; cocheMostrar(null); cocheEstado(""); cocheOir(); return; }
+  if (cocheRec) { cocheRec.cancel(); cocheRec = null; }
+  cocheOcupado = true; cocheActual = m; cocheIntentos = 0;
+  cocheMostrar(m);
+  cocheLeer(m);
+}
+function cocheSiguiente() { cocheOcupado = false; cocheCiclo(); }
+function cocheDecidir(txt) {
+  if (!cocheOn || !cocheActual) return;
+  const tk = SINORM(txt).split(/\s+/).filter(Boolean);
+  const has = (k) => { const S = VSET(k); return tk.some(x => S.has(x)); };
+  if (has("STOP")) return cocheSalir();
+  if (has("REP")) { cocheLeer(cocheActual); return; }
+  if (has("NO")) return cocheDescartar();
+  if (has("SI")) return cocheAbrir(cocheActual);
+  if (++cocheIntentos < 2) { cocheHablar(V.norep, () => cocheEscuchar(cocheDecidir)); return; }
+  cocheDescartar(true);
+}
+function cocheDescartar(callado) {
+  cocheCortar();
+  if (callado) return cocheSiguiente();
+  cocheHablar(V.paso, cocheSiguiente);
+}
+function cocheAbrir(m) {
+  const ls = enlaces(m);
+  if (!ls.length) { cocheHablar(V.sinEnlace, cocheSiguiente); return; }
+  const url = ls[0].url;
+  cocheHablar(V.abro, () => {
+    const w = window.open(url, "_blank");
+    if (!w) { location.href = url; return; }
+    cocheSiguiente();
+  });
+}
+function cocheNueva(m) {
+  if (!cocheOn || !coincide(m)) return;
+  cocheCola.push(m);
+  if (cocheCola.length > 5) cocheCola.shift();
+  cocheCiclo();
+}
+async function cocheActivar() {
+  cocheOn = true; cocheCola = []; cocheOcupado = false;
+  $("coche").classList.remove("oculto");
+  cocheMostrar(null);
+  try { if ("wakeLock" in navigator) cocheLock = await navigator.wakeLock.request("screen"); } catch {}
+  cocheHablar(V.activo, () => { cocheEstado(""); cocheOir(); });
+}
+function cocheSalir() {
+  cocheOn = false; cocheOcupado = false; cocheCola = []; cocheActual = null;
+  cocheCortar();
+  try { if (cocheLock) cocheLock.release(); } catch {}
+  cocheLock = null;
+  $("coche").classList.add("oculto");
+  const SpeechOut = new SpeechSynthesisUtterance(V.adios); SpeechOut.lang = LOCALE;
+  try { speechSynthesis.speak(SpeechOut); } catch {}
+}
+$("btnCoche").onclick = cocheActivar;
+$("cocheSalir").onclick = cocheSalir;
+$("cocheSi").onclick = () => { if (cocheActual) { cocheCortar(); cocheAbrir(cocheActual); } };
+$("cocheNo").onclick = () => { cocheCortar(); if (cocheActual) cocheDescartar(true); else cocheSiguiente(); };
+$("cocheProbar").onclick = () => {
+  const ultima = [...misiones.values()].filter(coincide).sort((a, b) => new Date(b.cree_le) - new Date(a.cree_le))[0];
+  if (!ultima) { cocheHablar(V.sinMisiones); return; }
+  cocheCortar();
+  cocheOcupado = false; cocheCola = [ultima]; cocheCiclo();
+};
+
+// ===== Búsqueda por voz: "Rutivo, misiones cerca de mí / desde Madrid / hacia Alicante" =====
+Object.assign(VOZ.es, { hacia: "a", euros: "euros", pregC: "¿La quieres?", dime: "🎙️ Di «Rutivo, misiones cerca de mí»", ayuda: "Dime: misiones cerca de mí, desde una ciudad, o hacia una ciudad.", hallo1: "He encontrado una misión.", halloN: "He encontrado {n} misiones.", ninguna: "No he encontrado misiones con ese criterio.", nopos: "No tengo tu posición. Activa la ubicación." });
+Object.assign(VOZ.en, { hacia: "to", euros: "euros", pregC: "Do you want it?", dime: "🎙️ Say “Rutivo, missions near me”", ayuda: "Tell me: missions near me, from a city, or to a city.", hallo1: "I found one mission.", halloN: "I found {n} missions.", ninguna: "I found no missions for that.", nopos: "I do not have your location. Turn on location." });
+Object.assign(VOZ.fr, { hacia: "vers", euros: "euros", pregC: "Vous la voulez ?", dime: "🎙️ Dites « Rutivo, missions près de moi »", ayuda: "Dites : missions près de moi, au départ d'une ville, ou vers une ville.", hallo1: "J'ai trouvé une mission.", halloN: "J'ai trouvé {n} missions.", ninguna: "Je n'ai trouvé aucune mission pour ça.", nopos: "Je n'ai pas votre position. Activez la localisation." });
+Object.assign(VOZ.de, { hacia: "nach", euros: "Euro", pregC: "Möchten Sie ihn?", dime: "🎙️ Sagen Sie „Rutivo, Aufträge in meiner Nähe“", ayuda: "Sagen Sie: Aufträge in meiner Nähe, ab einer Stadt oder nach einer Stadt.", hallo1: "Ich habe einen Auftrag gefunden.", halloN: "Ich habe {n} Aufträge gefunden.", ninguna: "Ich habe dazu keine Aufträge gefunden.", nopos: "Ich habe Ihren Standort nicht. Aktivieren Sie die Ortung." });
+Object.assign(VOZ.it, { hacia: "a", euros: "euro", pregC: "La vuoi?", dime: "🎙️ Di' «Rutivo, missioni vicino a me»", ayuda: "Dimmi: missioni vicino a me, da una città o verso una città.", hallo1: "Ho trovato una missione.", halloN: "Ho trovato {n} missioni.", ninguna: "Non ho trovato missioni per questa richiesta.", nopos: "Non ho la tua posizione. Attiva la localizzazione." });
+Object.assign(VOZ.pt, { hacia: "para", euros: "euros", pregC: "Quer?", dime: "🎙️ Diga «Rutivo, missões perto de mim»", ayuda: "Diga: missões perto de mim, a partir de uma cidade ou para uma cidade.", hallo1: "Encontrei uma missão.", halloN: "Encontrei {n} missões.", ninguna: "Não encontrei missões para isso.", nopos: "Não tenho a sua posição. Ative a localização." });
+
+const RADIO_KM = 100;
+const P_DE = new Set("de desde depuis from depart partida salida ab von da dal dalla partindo".split(" "));
+const P_A = new Set("vers hacia a to arrivee llegada destino nach para pour jusqua verso al ate".split(" "));
+const P_CERCA = new Set("cerca near nearby close pres proche proches naehe nahe nah vicino vicini vicina perto proximo proxima".split(" "));
+const normC = (t) => " " + SINORM(t).replace(/\s+/g, " ").trim() + " ";
+
+function cocheOir() {   // escucha en reposo: espera "Rutivo, ..."
+  if (!cocheOn || cocheOcupado || cocheRec) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  let hecho = false;
+  const mine = { cancel: () => { hecho = true; try { rec.abort(); } catch {} } };
+  const fin = (txt) => {
+    if (hecho) return; hecho = true;
+    try { rec.stop(); } catch {}
+    if (cocheRec === mine) cocheRec = null;
+    if (!cocheOn || cocheOcupado) return;
+    if (txt) cocheOrden(txt); else setTimeout(cocheOir, 400);
+  };
+  const rec = new SR();
+  cocheRec = mine;
+  rec.lang = LOCALE; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 3;
+  rec.onresult = (e) => { const a = []; for (const r of e.results) for (let i = 0; i < r.length; i++) a.push(r[i].transcript); fin(a.join(" | ")); };
+  rec.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") { cocheEstado(V.sinMic); hecho = true; if (cocheRec === mine) cocheRec = null; return; }
+    fin(null);
+  };
+  rec.onend = () => fin(null);
+  cocheEstado(V.dime);
+  try { rec.start(); } catch { hecho = true; if (cocheRec === mine) cocheRec = null; setTimeout(cocheOir, 1500); }
+}
+
+function cocheCriterios(txt) {   // -> { cerca, de:[ciudades], a:[ciudades], cualquiera:[ciudades] }
+  const t = normC(txt.split("|").join(" "));
+  const nombres = new Set([...CIUDADES_BASE, ...[...misiones.values()].flatMap(m => m.villes || [])]);
+  const cands = [...nombres].map(c => ({ c, n: normC(c).trim() })).filter(x => x.n.length >= 3).sort((a, b) => b.n.length - a.n.length);
+  const usado = new Array(t.length).fill(false);
+  const out = { cerca: false, de: [], a: [], cualquiera: [] };
+  const hall = [];
+  for (const x of cands) {
+    let i = t.indexOf(" " + x.n + " ");
+    while (i >= 0) {
+      const ini = i + 1, fin = ini + x.n.length;
+      if (!usado.slice(ini, fin).some(Boolean)) { for (let k = ini; k < fin; k++) usado[k] = true; hall.push({ ciudad: x.c, ini }); }
+      i = t.indexOf(" " + x.n + " ", i + 1);
+    }
+  }
+  hall.sort((a, b) => a.ini - b.ini);
+  for (const h of hall) {
+    const prev = t.slice(0, h.ini).trim().split(" ").pop();
+    if (P_DE.has(prev)) out.de.push(h.ciudad);
+    else if (P_A.has(prev)) out.a.push(h.ciudad);
+    else out.cualquiera.push(h.ciudad);
+  }
+  out.cerca = t.trim().split(" ").some(w => P_CERCA.has(w));
+  return out;
+}
+
+function posActual() {
+  if (miPos) return Promise.resolve(miPos);
+  return new Promise((ok) => {
+    if (!("geolocation" in navigator)) return ok(null);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { miPos = { lat: p.coords.latitude, lng: p.coords.longitude }; ok(miPos); },
+      () => ok(null), { timeout: 8000, maximumAge: 600000 });
+  });
+}
+let geoCache = leer("geoCiudades", {});
+async function geoCiudad(c) {
+  const k = sinAcentos(c);
+  if (geoCache[k]) return geoCache[k];
+  try {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&name=" + encodeURIComponent(c), { signal: ctl.signal });
+    clearTimeout(to);
+    const j = await r.json();
+    const g = j.results && j.results[0];
+    if (g) { geoCache[k] = { lat: g.latitude, lng: g.longitude }; guardar("geoCiudades", geoCache); return geoCache[k]; }
+  } catch {}
+  return null;
+}
+const mismaCiudad = (a, b) => !!a && !!b && sinAcentos(a) === sinAcentos(b);
+
+async function cocheBuscar(q) {
+  const desde = Date.now() - 3 * 864e5;
+  let res = [...misiones.values()].filter(m => new Date(m.cree_le) > desde && partesRuta(m));
+  const origen = new Map(), destino = new Map();
+  for (const m of res) { origen.set(m.id, origenDe(m)); destino.set(m.id, destinoDe(m)); }
+  const dist = new Map();
+  for (const c of q.de) res = res.filter(m => mismaCiudad(origen.get(m.id), c));
+  for (const c of q.a) res = res.filter(m => mismaCiudad(destino.get(m.id), c));
+  for (const c of q.cualquiera) res = res.filter(m => mismaCiudad(origen.get(m.id), c) || mismaCiudad(destino.get(m.id), c));
+  if (q.cerca) {
+    const pos = await posActual();
+    if (!pos) { cocheHablar(V.nopos, cocheOir); return; }
+    const ciudades = [...new Set(res.map(m => origen.get(m.id)).filter(Boolean))].slice(0, 30);
+    const geos = await Promise.all(ciudades.map(geoCiudad));
+    const g = new Map(ciudades.map((c, i) => [sinAcentos(c), geos[i]]));
+    res = res.filter(m => {
+      const ge = g.get(sinAcentos(origen.get(m.id) || ""));
+      if (!ge) return false;
+      const d = distanciaKm(pos, ge); dist.set(m.id, d);
+      return d <= RADIO_KM;
+    }).sort((a, b) => dist.get(a.id) - dist.get(b.id));
+  } else {
+    res.sort((a, b) => new Date(b.cree_le) - new Date(a.cree_le));
+  }
+  res = res.slice(0, 5);
+  if (!cocheOn || cocheOcupado) return;
+  if (!res.length) { cocheHablar(V.ninguna, cocheOir); return; }
+  const msg = res.length === 1 ? V.hallo1 : V.halloN.replace("{n}", res.length);
+  cocheHablar(msg, () => { cocheCola = res; cocheCiclo(); });
+}
+
+function cocheOrden(txt) {
+  if (!cocheOn || cocheOcupado) return;
+  const junto = SINORM(txt.split("|").join(" ")).replace(/\s+/g, "");
+  if (!/r[uoe]{1,2}t[iy][vb]/.test(junto)) { setTimeout(cocheOir, 300); return; }   // no han dicho "Rutivo": se ignora
+  const q = cocheCriterios(txt);
+  const hay = q.cerca || q.de.length || q.a.length || q.cualquiera.length;
+  if (!hay) {
+    const tk = SINORM(txt).split(/\s+/).filter(Boolean), S = VSET("STOP");
+    if (tk.some(x => S.has(x))) return cocheSalir();
+    cocheHablar(V.ayuda, cocheOir); return;
+  }
+  cocheEstado("🔎 …");
+  cocheBuscar(q);
+}
+// La pantalla se apaga al ir a otra pestaña: vuelve a pedir que se quede encendida
+document.addEventListener("visibilitychange", async () => {
+  if (cocheOn && !document.hidden && "wakeLock" in navigator) { try { cocheLock = await navigator.wakeLock.request("screen"); } catch {} }
+});
+</script>
+</body>
+</html>

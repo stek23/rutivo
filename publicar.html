@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rutivo – Publier une mission</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --borde:#334155; --txt:#f1f5f9; --sub:#94a3b8; --verde:#22c55e; --rojo:#f87171; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.4 system-ui, sans-serif; padding:16px; }
+  main { max-width:480px; margin:0 auto; }
+  h1 { font-size:24px; margin:8px 0 4px; } h1 span { color:var(--verde); }
+  p.sub { color:var(--sub); margin:0 0 16px; font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:16px; }
+  label { display:block; margin:12px 0 4px; font-size:14px; color:var(--sub); }
+  input, textarea, select { width:100%; background:var(--bg); color:var(--txt); border:1px solid var(--borde); border-radius:10px; padding:11px 12px; font:inherit; }
+  textarea { min-height:80px; resize:vertical; }
+  button { width:100%; margin-top:16px; background:var(--verde); color:#052e16; font-weight:700; border:0; border-radius:10px; padding:13px; font-size:16px; cursor:pointer; }
+  button:disabled { opacity:.6; }
+  .msg { margin-top:12px; font-size:14px; min-height:20px; } .ok { color:var(--verde); } .err { color:var(--rojo); }
+  .row { display:flex; gap:10px; } .row > div { flex:1; }
+  .lang { float:right; width:auto; padding:6px 8px; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <select id="lang" class="lang"><option value="fr">🇫🇷 FR</option><option value="es">🇪🇸 ES</option><option value="en">🇬🇧 EN</option></select>
+  <h1><span>Rutivo</span></h1>
+  <p class="sub" id="t_sub"></p>
+  <div class="card">
+    <label for="code" id="t_code"></label>
+    <input id="code" type="password" autocomplete="off" autocapitalize="off">
+    <div class="row">
+      <div><label for="dep" id="t_dep"></label><input id="dep" type="text" maxlength="60"></div>
+      <div><label for="arr" id="t_arr"></label><input id="arr" type="text" maxlength="60"></div>
+    </div>
+    <div class="row">
+      <div><label for="fecha" id="t_fecha"></label><input id="fecha" type="text" maxlength="40"></div>
+      <div><label for="prix" id="t_prix"></label><input id="prix" type="text" maxlength="40"></div>
+    </div>
+    <label for="det" id="t_det"></label>
+    <textarea id="det" maxlength="600"></textarea>
+    <label for="lien" id="t_lien"></label>
+    <input id="lien" type="url" inputmode="url" placeholder="https://" maxlength="300">
+    <button id="btn"></button>
+    <div class="msg" id="msg"></div>
+  </div>
+</main>
+<script>
+const URL_API = "https://llttvzetjbpxqajhrarx.supabase.co/rest/v1/rpc/publier_mission";
+const CLAVE = "sb_publishable_nujJUTDTZNHA52y3vIs-2Q_kcCIMELr";
+const T = {
+  fr: { sub:"Publiez une mission : les conducteurs Rutivo reçoivent l'alerte tout de suite.", code:"Votre code partenaire", dep:"Ville de départ", arr:"Ville d'arrivée", fecha:"Date (ex : 12/11)", prix:"Prix (ex : 90 €)", det:"Détails (véhicule, horaires…)", lien:"Lien de la mission sur votre page ou appli (facultatif)", btn:"Publier la mission",
+    envoi:"Publication…", ok:"✅ Mission publiée. Les conducteurs sont alertés.", code_invalide:"Code incorrect ou désactivé.", villes_invalides:"Indiquez une ville de départ et d'arrivée.", texte_trop_long:"Un des champs est trop long.", lien_invalide:"Le lien n'est pas valide (https://…).", limite_jour:"Limite de publications atteinte pour aujourd'hui.", autre:"Erreur. Réessayez." },
+  es: { sub:"Publique una misión: los conductores de Rutivo reciben el aviso al instante.", code:"Su código de socio", dep:"Ciudad de salida", arr:"Ciudad de llegada", fecha:"Fecha (ej: 12/11)", prix:"Precio (ej: 90 €)", det:"Detalles (vehículo, horarios…)", lien:"Enlace de la misión en su página o app (opcional)", btn:"Publicar la misión",
+    envoi:"Publicando…", ok:"✅ Misión publicada. Los conductores han sido avisados.", code_invalide:"Código incorrecto o desactivado.", villes_invalides:"Indique ciudad de salida y de llegada.", texte_trop_long:"Un campo es demasiado largo.", lien_invalide:"El enlace no es válido (https://…).", limite_jour:"Límite de publicaciones alcanzado hoy.", autre:"Error. Inténtelo de nuevo." },
+  en: { sub:"Post a mission: Rutivo drivers get the alert right away.", code:"Your partner code", dep:"Departure city", arr:"Arrival city", fecha:"Date (e.g. 12/11)", prix:"Price (e.g. €90)", det:"Details (vehicle, times…)", lien:"Link to the mission on your page or app (optional)", btn:"Post mission",
+    envoi:"Posting…", ok:"✅ Mission posted. Drivers have been alerted.", code_invalide:"Wrong or disabled code.", villes_invalides:"Enter a departure and an arrival city.", texte_trop_long:"One of the fields is too long.", lien_invalide:"The link is not valid (https://…).", limite_jour:"Daily posting limit reached.", autre:"Error. Please try again." },
+};
+const $ = (i) => document.getElementById(i);
+let L = (navigator.language || "fr").slice(0, 2); if (!T[L]) L = "fr";
+function pintar() {
+  const t = T[L]; $("lang").value = L; document.documentElement.lang = L;
+  $("t_sub").textContent = t.sub; $("t_code").textContent = t.code; $("t_dep").textContent = t.dep; $("t_arr").textContent = t.arr;
+  $("t_fecha").textContent = t.fecha; $("t_prix").textContent = t.prix; $("t_det").textContent = t.det; $("t_lien").textContent = t.lien; $("btn").textContent = t.btn;
+}
+$("lang").onchange = () => { L = $("lang").value; pintar(); };
+try { const c = localStorage.getItem("rutivo_code"); if (c) $("code").value = c; } catch {}
+pintar();
+$("btn").onclick = async () => {
+  const t = T[L], msg = $("msg"); msg.className = "msg"; msg.textContent = t.envoi; $("btn").disabled = true;
+  let lien = $("lien").value.trim(); if (lien && !/^https?:\/\//i.test(lien)) lien = "https://" + lien;
+  try {
+    const r = await fetch(URL_API, { method: "POST", headers: { "Content-Type": "application/json", apikey: CLAVE, Authorization: "Bearer " + CLAVE },
+      body: JSON.stringify({ p_code: $("code").value.trim(), p_depart: $("dep").value, p_arrivee: $("arr").value, p_date: $("fecha").value || null, p_prix: $("prix").value || null, p_details: $("det").value || null, p_lien: lien || null }) });
+    if (r.ok) {
+      try { localStorage.setItem("rutivo_code", $("code").value.trim()); } catch {}
+      msg.className = "msg ok"; msg.textContent = t.ok; ["dep","arr","fecha","prix","det","lien"].forEach(i => $(i).value = "");
+    } else {
+      const e = await r.json().catch(() => ({})); const k = (e.message || "").trim();
+      msg.className = "msg err"; msg.textContent = t[k] || t.autre;
+    }
+  } catch { msg.className = "msg err"; msg.textContent = t.autre; }
+  $("btn").disabled = false;
+};
+</script>
+</body>
+</html>
