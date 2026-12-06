@@ -1329,7 +1329,7 @@ const TEXTO_COMPARTIR = {
   pt: "🚗 Rutivo: todas as missões de convoyagem das plataformas, em tempo real num só lugar. 7 dias grátis."
 };
 $("btnCompartir").onclick = async () => {
-  const url = location.origin + "/" + (idioma === "fr" ? "fr" : "es");
+  const url = new URL(idioma === "fr" ? "fr" : "es", location.href).href;   // marche aussi sur la copie de secours (stek23.github.io/rutivo/)
   const texto = TEXTO_COMPARTIR[idioma] || TEXTO_COMPARTIR.es;
   try {
     if (navigator.share) { await navigator.share({ title: "Rutivo", text: texto, url }); return; }
