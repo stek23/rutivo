@@ -473,6 +473,8 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
     <button class="btn" id="btnBorrar">Borrar</button>
     <button class="btn prim" id="btnListo">Listo</button>
   </div>
+  <div style="font-size:12px;color:var(--sub);margin-top:6px">Mis ciudades como:</div>
+  <div class="chips envolver" id="ladosPanel" style="padding-top:4px"></div>
   <input id="buscar" placeholder="Buscar ciudad…" autocomplete="off">
   <div style="font-size:12px;color:var(--sub)">Sin ciudades elegidas verás todas las misiones.</div>
   <div class="lista" id="listaCiudades"></div>
@@ -507,7 +509,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="i18n.js?v=38"></script>
+<script src="i18n.js?v=39"></script>
 <script>
 const SUPABASE_URL = "https://llttvzetjbpxqajhrarx.supabase.co";
 const SUPABASE_CLAVE = "sb_publishable_nujJUTDTZNHA52y3vIs-2Q_kcCIMELr";
@@ -711,6 +713,19 @@ function actualizarSolo() {
   const oc = !misCiudades.size || $("btnCiudades").classList.contains("oculto");
   b.classList.toggle("oculto", oc);
   const l = $("btnLado"); if (l) { l.textContent = LADOS[ladoCiudad]; l.classList.toggle("oculto", oc); }
+  pintarLadosPanel();
+}
+// Mismo ajuste dentro del panel "Elige tus ciudades" : Salida, Llegada o las dos.
+function pintarLadosPanel() {
+  const cont = $("ladosPanel"); if (!cont) return;
+  cont.innerHTML = "";
+  for (const [k, txt] of [["ambos", "↔️ Salida o llegada"], ["salida", "🛫 Salida"], ["llegada", "🛬 Llegada"]]) {
+    const b = document.createElement("button");
+    b.className = "chip" + (ladoCiudad === k ? " on" : "");
+    b.textContent = txt;
+    b.onclick = () => { ladoCiudad = k; guardar("ladoCiudad", k); actualizarSolo(); pintar(); };
+    cont.append(b);
+  }
 }
 // Algunas apps (Flovi…) no declaran ninguna entrada para enlaces: Android nunca las abre desde la web.
 // Para esas, el usuario puede pegar su enlace MacroDroid ("webhook"): MacroDroid sí puede abrir cualquier app.
