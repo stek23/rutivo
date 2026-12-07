@@ -350,6 +350,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
   <div class="fila" style="margin-top:10px;flex-wrap:wrap">
     <button class="btn prim" id="btnCiudades">📍 Mis ciudades</button>
     <button class="btn oculto" id="btnSolo">🎯 Solo mis ciudades</button>
+    <button class="btn oculto" id="btnLado">↔️ Salida o llegada</button>
     <button class="btn" id="btnFechas">📅 Mis Fechas</button>
     <button class="btn" id="btnOrden">🔀 Orden de la app</button>
     <button class="btn" id="btnPrecio">💶 Precio mín.: no</button>
@@ -506,7 +507,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="i18n.js?v=37"></script>
+<script src="i18n.js?v=38"></script>
 <script>
 const SUPABASE_URL = "https://llttvzetjbpxqajhrarx.supabase.co";
 const SUPABASE_CLAVE = "sb_publishable_nujJUTDTZNHA52y3vIs-2Q_kcCIMELr";
@@ -685,12 +686,31 @@ function coincide(m) {
     if (!dias.some(d => misFechas.has(d))) return false;
   }
   if (!misCiudades.size || !soloCiudades) return true;   // sin filtro de ciudad, o "todo" : se ve todo (mis ciudades primero, ver pintar)
-  return (m.villes || []).some(v => ciudadCumple(v));
+  return villesLado(m).some(v => ciudadCumple(v));
+}
+// Mis ciudades como salida, llegada o las dos. La salida es lo que va antes de la flecha del texto ("A → B", "A | -> | B").
+const LADOS = { ambos: "↔️ Salida o llegada", salida: "🛫 Solo salida", llegada: "🛬 Solo llegada" };
+let ladoCiudad = leer("ladoCiudad", "ambos");
+if (!LADOS[ladoCiudad]) ladoCiudad = "ambos";
+function villesLado(m) {
+  const vs = m.villes || [];
+  if (ladoCiudad === "ambos") return vs;
+  const t = sinAcentos(limpiarTexto(m.texte));
+  const i = t.search(/→|->|➜|➔/);
+  if (i < 0) return vs;                       // sin flecha (ej. Draiver: solo la salida) : no se puede distinguir
+  const antes = t.slice(0, i), despues = t.slice(i);
+  return vs.filter(v => {
+    const n = sinAcentos(v), a = antes.includes(n), b = despues.includes(n);
+    if (!a && !b) return true;                // ciudad deducida (region, pais) : se mantiene
+    return ladoCiudad === "salida" ? a : b;
+  });
 }
 function actualizarSolo() {
   const b = $("btnSolo"); if (!b) return;
   b.textContent = soloCiudades ? "🎯 Solo mis ciudades" : "👀 Todo (mis ciudades primero)";
-  b.classList.toggle("oculto", !misCiudades.size || $("btnCiudades").classList.contains("oculto"));
+  const oc = !misCiudades.size || $("btnCiudades").classList.contains("oculto");
+  b.classList.toggle("oculto", oc);
+  const l = $("btnLado"); if (l) { l.textContent = LADOS[ladoCiudad]; l.classList.toggle("oculto", oc); }
 }
 // Algunas apps (Flovi…) no declaran ninguna entrada para enlaces: Android nunca las abre desde la web.
 // Para esas, el usuario puede pegar su enlace MacroDroid ("webhook"): MacroDroid sí puede abrir cualquier app.
@@ -782,7 +802,7 @@ function textoBoton(t) {
 // ---------- Pintar ----------
 const abiertas = new Set();   // misiones desplegadas (se conservan al repintar)
 function tieneMisCiudades(m) {
-  return (m.villes || []).some(v => ciudadCumple(v));
+  return villesLado(m).some(v => ciudadCumple(v));
 }
 function pintar() {
   const lista =[...misiones.values()].filter(coincide)
@@ -1015,6 +1035,10 @@ $("btnPrecio").onclick = () => {
 };
 pintarBotonPrecio();
 $("btnSolo").onclick = () => { soloCiudades = !soloCiudades; guardar("soloCiudades2", soloCiudades); pintar(); };
+$("btnLado").onclick = () => {
+  const k = Object.keys(LADOS); ladoCiudad = k[(k.indexOf(ladoCiudad) + 1) % k.length];
+  guardar("ladoCiudad", ladoCiudad); actualizarSolo(); pintar();
+};
 $("btnListo").onclick = () => abrirPanel(false);
 $("fondo").onclick = () => abrirPanel(false);
 // Plegar / desplegar las opciones del encabezado (se recuerda entre visitas)
