@@ -216,6 +216,8 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
   .seguridad { font-size: 12px; color: #fcd34d; margin-top: 10px; text-align: center; }
   .icoAlerta { font-size: 24px; line-height: 34px; text-align: center; width: 36px; height: 36px; border-radius: 50%;
     background: #0f172a; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .icoLugar { font-size: 20px; line-height: 30px; text-align: center; width: 32px; height: 32px; border-radius: 8px;
+    background: #fff; border: 2px solid #16a34a; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
   .icoYo { width: 16px; height: 16px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(59,130,246,.3); }
   .leaflet-popup-content { font-family: system-ui, sans-serif; font-size: 14px; }
   .leaflet-popup-content button { margin-top: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
@@ -391,6 +393,12 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
 <section id="vMapa" class="oculto">
   <div id="mapa"></div>
   <div class="mapaBarra">
+    <div class="chips envolver" id="capasMapa" style="margin-bottom:8px">
+      <button class="chip on" id="capaAvisos">⚠️ Avisos</button>
+      <button class="chip on" id="capaLugares">📌 Lugares</button>
+      <button class="btn prim" id="btnNuevoLugar" style="margin-left:auto">➕ Añadir un lugar</button>
+    </div>
+    <div class="resumen sinpad oculto" id="resumenLugares"></div>
     <div class="resumen sinpad" id="resumenMapa">Pulsa un botón para avisar a los demás conductores de lo que ves en la carretera.</div>
     <div class="botonesAlerta" id="botonesAlerta"></div>
     <div class="seguridad">⚠️ Solo con el vehículo parado o si lo hace un pasajero. Nunca uses el móvil conduciendo.</div>
@@ -431,6 +439,31 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
     <input id="aNombre" maxlength="40" placeholder="Ej: Juan">
     <button class="btn prim ancho" id="btnPublicar">Publicar</button>
     <div class="msg" id="msgAnuncio"></div>
+  </div>
+</div>
+
+<!-- Nuevo lugar (campa, concesionario…) compartido con la comunidad -->
+<div class="panel alto" id="panelLugar">
+  <div class="fila"><h2>📌 Nuevo lugar</h2><button class="btn" id="btnCerrarLugar">✕</button></div>
+  <div class="form">
+    <label>Tipo</label>
+    <div class="chips envolver" id="lTipo"></div>
+    <label for="lNombre">Nombre</label>
+    <input id="lNombre" maxlength="120" placeholder="Ej: Campa Hertz Barajas, Concesionario Renault Getafe">
+    <label for="lDir">Dirección</label>
+    <div class="fila"><input id="lDir" maxlength="200" placeholder="Calle, ciudad" style="flex:1"><button class="btn" id="lBuscar">🔎</button></div>
+    <div class="fila" style="flex-wrap:wrap;margin-top:6px">
+      <button class="btn" id="lMiPos">📍 Mi posición</button>
+      <button class="btn" id="lEnMapa">🗺️ Elegir en el mapa</button>
+    </div>
+    <div class="msg" id="lPosTxt"></div>
+    <label>Cómo llegar</label>
+    <div class="chips envolver" id="lModos"></div>
+    <textarea id="lTransporte" rows="3" maxlength="600" placeholder="Ej: Cercanías C1 hasta Aeropuerto T4, luego bus 200 (gratis) hasta la campa, 10 min a pie."></textarea>
+    <label for="lNota">Consejos (opcional)</label>
+    <textarea id="lNota" rows="2" maxlength="600" placeholder="Horario, a quién preguntar, dónde dejar las llaves…"></textarea>
+    <button class="btn prim ancho" id="btnGuardarLugar">Compartir con la comunidad</button>
+    <div class="msg" id="msgLugar"></div>
   </div>
 </div>
 
@@ -509,7 +542,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="i18n.js?v=40"></script>
+<script src="i18n.js?v=41"></script>
 <script>
 const SUPABASE_URL = "https://llttvzetjbpxqajhrarx.supabase.co";
 const SUPABASE_CLAVE = "sb_publishable_nujJUTDTZNHA52y3vIs-2Q_kcCIMELr";
@@ -1642,9 +1675,9 @@ document.querySelectorAll(".pest").forEach(b => b.onclick = () => cambiarVista(b
 // ---------- Hojas (paneles inferiores) ----------
 function hoja(id, abrir) {
   $(id).classList.toggle("abierto", abrir);
-  $("fondo").classList.toggle("abierto", abrir || ["panel", "panelFechas", "panelAnuncio", "panelChat", "panelRegreso", "panelPv", "panelPaises"].some(p => p !== id && $(p).classList.contains("abierto")));
+  $("fondo").classList.toggle("abierto", abrir || ["panel", "panelFechas", "panelAnuncio", "panelChat", "panelRegreso", "panelPv", "panelPaises", "panelLugar"].some(p => p !== id && $(p).classList.contains("abierto")));
 }
-$("fondo").onclick = () => { abrirPanel(false); abrirPanelFechas(false); cerrarPaises(); hoja("panelAnuncio", false); hoja("panelRegreso", false); cerrarChat(); };
+$("fondo").onclick = () => { abrirPanel(false); abrirPanelFechas(false); cerrarPaises(); hoja("panelAnuncio", false); hoja("panelRegreso", false); hoja("panelLugar", false); cerrarChat(); };
 
 // ---------- Datos ----------
 async function cargarComunidad() {
@@ -1913,8 +1946,13 @@ function abrirMapa() {
       maxZoom: 18, attribution: "© OpenStreetMap",
     }).addTo(mapa);
     capaAlertas = L.layerGroup().addTo(mapa);
+    capaLugares = L.layerGroup().addTo(mapa);
+    if (!verAvisos) mapa.removeLayer(capaAlertas);
+    if (!verLugares) mapa.removeLayer(capaLugares);
+    mapa.on("click", (e) => { if (eligiendoLugar) fijarPosLugar(e.latlng.lat, e.latlng.lng, true); });
     pintarBotonesAlerta();
   }
+  cargarLugares();
   setTimeout(() => mapa.invalidateSize(), 50);
   seguirGPS();
   pintarAlertas();
@@ -1962,6 +2000,181 @@ async function enviarAlerta(tipo) {
   mapaMsgFijo = true;
   $("resumenMapa").textContent = t.ico + " Aviso enviado. ¡Gracias! Desaparecerá solo en " + t.horas + " h.";
 }
+
+// ---------- Lugares compartidos (campas, concesionarios…) ----------
+const TIPOS_LUGAR = {
+  campa: { ico: "🅿️", txt: "Campa" },
+  concesionario: { ico: "🏢", txt: "Concesionario" },
+  alquiler: { ico: "🔑", txt: "Agencia de alquiler" },
+  estacion: { ico: "🚉", txt: "Estación / aeropuerto" },
+  otro: { ico: "📍", txt: "Otro" },
+};
+const MODOS_LUGAR = {
+  tren: "🚆 Tren", metro: "🚇 Metro", bus: "🚌 Bus", tranvia: "🚋 Tranvía",
+  pie: "🚶 A pie", taxi: "🚕 Taxi / VTC", bici: "🛴 Bici / patinete", lanzadera: "🚐 Lanzadera",
+};
+let capaLugares = null, lugares = new Map(), eligiendoLugar = false, marcaNuevoLugar = null;
+let verAvisos = leer("verAvisos", true), verLugares = leer("verLugares", true);
+let lugarEd = { tipo: "campa", modos: [], lat: null, lng: null };
+
+async function cargarLugares() {
+  const { data, error } = await sb.from("lieux").select("*").order("cree_le", { ascending: false }).limit(2000);
+  if (error) return;
+  lugares.clear();
+  for (const l of data) lugares.set(l.id, l);
+  pintarLugares();
+}
+
+function pintarLugares() {
+  const r = $("resumenLugares");
+  r.classList.toggle("oculto", !verLugares);
+  r.textContent = "📌 " + lugares.size + " " + tr("lugar(es) compartidos por la comunidad. Toca uno para ver cómo llegar.");
+  if (!capaLugares) return;
+  capaLugares.clearLayers();
+  for (const l of lugares.values()) {
+    const t = TIPOS_LUGAR[l.type] || TIPOS_LUGAR.otro;
+    const m = L.marker([l.lat, l.lng], { icon: L.divIcon({ className: "", html: '<div class="icoLugar">' + t.ico + '</div>', iconSize: [32, 32], iconAnchor: [16, 16] }) });
+    m.bindPopup(() => popupLugar(l), { maxWidth: 280 });
+    capaLugares.addLayer(m);
+  }
+}
+
+function popupLugar(l) {
+  const t = TIPOS_LUGAR[l.type] || TIPOS_LUGAR.otro;
+  const caja = document.createElement("div");
+  caja.append(el("b", null, t.ico + " " + l.nom));
+  caja.append(el("div", null, tr(t.txt)));
+  if (l.adresse) caja.append(el("div", null, "🏠 " + l.adresse));
+  if (l.modos && l.modos.length) caja.append(el("div", null, l.modos.map(k => tr(MODOS_LUGAR[k] || k)).join(" · ")));
+  if (l.transport) { const d = el("div", null, "🚏 " + l.transport); d.style.whiteSpace = "pre-wrap"; caja.append(d); }
+  if (l.note) { const d = el("div", null, "💡 " + l.note); d.style.whiteSpace = "pre-wrap"; caja.append(d); }
+  caja.append(el("div", null, "👤 " + (l.auteur_nom || "—") + " · " + hace(l.cree_le)));
+  if (miPos) caja.append(el("div", null, "📏 " + distanciaKm(miPos, l).toFixed(1) + " km"));
+  const ir = el("a", null, "🧭 " + tr("Cómo llegar (Google Maps)"));
+  ir.href = "https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" + l.lat + "," + l.lng;
+  ir.target = "_blank"; ir.rel = "noopener"; ir.style.display = "block"; ir.style.marginTop = "6px";
+  caja.append(ir);
+  if (yo && l.auteur === yo.id) {
+    const b = el("button", null, "🗑 " + tr("Borrar"));
+    b.onclick = async () => {
+      if (!confirm(tr("¿Borrar este lugar?"))) return;
+      const { error } = await sb.from("lieux").delete().eq("id", l.id);
+      if (!error) { lugares.delete(l.id); pintarLugares(); }
+    };
+    caja.append(b);
+  } else if (yo) {
+    const b = el("button", null, "⚠️ " + tr("Señalar un error"));
+    b.onclick = async () => {
+      if (!confirm(tr("¿Este lugar es falso, ya no existe o es spam? Con 3 señales desaparece."))) return;
+      await sb.rpc("signaler_lieu", { p_lieu: l.id });
+      b.disabled = true; b.textContent = "✓ " + tr("Gracias");
+    };
+    caja.append(b);
+  }
+  return caja;
+}
+
+function pintarCapas() {
+  $("capaAvisos").classList.toggle("on", verAvisos);
+  $("capaLugares").classList.toggle("on", verLugares);
+  $("botonesAlerta").classList.toggle("oculto", !verAvisos);
+  $("resumenMapa").classList.toggle("oculto", !verAvisos);
+  if (mapa) {
+    if (verAvisos) capaAlertas.addTo(mapa); else mapa.removeLayer(capaAlertas);
+    if (verLugares) capaLugares.addTo(mapa); else mapa.removeLayer(capaLugares);
+  }
+  pintarLugares();
+}
+$("capaAvisos").onclick = () => { verAvisos = !verAvisos; guardar("verAvisos", verAvisos); pintarCapas(); };
+$("capaLugares").onclick = () => { verLugares = !verLugares; guardar("verLugares", verLugares); pintarCapas(); };
+pintarCapas();
+
+function pintarFormLugar() {
+  const ct = $("lTipo"); ct.innerHTML = "";
+  for (const [k, t] of Object.entries(TIPOS_LUGAR)) {
+    const b = el("button", "chip" + (lugarEd.tipo === k ? " on" : ""), t.ico + " " + tr(t.txt));
+    b.onclick = () => { lugarEd.tipo = k; pintarFormLugar(); };
+    ct.append(b);
+  }
+  const cm = $("lModos"); cm.innerHTML = "";
+  for (const [k, t] of Object.entries(MODOS_LUGAR)) {
+    const b = el("button", "chip" + (lugarEd.modos.includes(k) ? " on" : ""), tr(t));
+    b.onclick = () => {
+      lugarEd.modos = lugarEd.modos.includes(k) ? lugarEd.modos.filter(x => x !== k) : [...lugarEd.modos, k];
+      pintarFormLugar();
+    };
+    cm.append(b);
+  }
+  $("lPosTxt").textContent = lugarEd.lat == null ? tr("Falta la posición: busca la dirección, usa tu posición o elige en el mapa.")
+    : "✅ " + tr("Posición") + ": " + lugarEd.lat.toFixed(5) + ", " + lugarEd.lng.toFixed(5);
+}
+
+function fijarPosLugar(lat, lng, reabrir) {
+  lugarEd.lat = lat; lugarEd.lng = lng;
+  if (mapa) {
+    if (!marcaNuevoLugar) marcaNuevoLugar = L.marker([lat, lng]).addTo(mapa); else marcaNuevoLugar.setLatLng([lat, lng]);
+  }
+  if (reabrir) { eligiendoLugar = false; hoja("panelLugar", true); }
+  pintarFormLugar();
+}
+
+$("btnNuevoLugar").onclick = () => {
+  if (!yo) return;
+  lugarEd = { tipo: "campa", modos: [], lat: null, lng: null };
+  for (const id of ["lNombre", "lDir", "lTransporte", "lNota"]) $(id).value = "";
+  $("msgLugar").textContent = "";
+  if (marcaNuevoLugar && mapa) { mapa.removeLayer(marcaNuevoLugar); marcaNuevoLugar = null; }
+  pintarFormLugar();
+  hoja("panelLugar", true);
+};
+$("btnCerrarLugar").onclick = () => hoja("panelLugar", false);
+$("lMiPos").onclick = () => {
+  if (miPos) { fijarPosLugar(miPos.lat, miPos.lng, false); return; }
+  if (!("geolocation" in navigator)) return;
+  $("lPosTxt").textContent = "…";
+  navigator.geolocation.getCurrentPosition((p) => fijarPosLugar(p.coords.latitude, p.coords.longitude, false),
+    () => { $("lPosTxt").textContent = tr("Activa la ubicación (GPS)."); }, { enableHighAccuracy: true, timeout: 20000 });
+};
+$("lEnMapa").onclick = () => {
+  eligiendoLugar = true;
+  hoja("panelLugar", false);
+  $("resumenLugares").classList.remove("oculto");
+  $("resumenLugares").textContent = "👆 " + tr("Toca el mapa donde está el lugar.");
+};
+$("lBuscar").onclick = async () => {
+  const q = $("lDir").value.trim();
+  if (q.length < 3) return;
+  $("lPosTxt").textContent = "🔎 …";
+  try {
+    const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q), { headers: { "Accept-Language": idioma || "es" } });
+    const d = await r.json();
+    if (!d.length) { $("lPosTxt").textContent = tr("Dirección no encontrada. Prueba con la ciudad o elige en el mapa."); return; }
+    fijarPosLugar(parseFloat(d[0].lat), parseFloat(d[0].lon), false);
+    if (mapa) mapa.setView([lugarEd.lat, lugarEd.lng], 15);
+  } catch (e) { $("lPosTxt").textContent = tr("Dirección no encontrada. Prueba con la ciudad o elige en el mapa."); }
+};
+$("btnGuardarLugar").onclick = async () => {
+  const nom = $("lNombre").value.trim();
+  const msg = $("msgLugar");
+  if (nom.length < 2) { msg.textContent = tr("Escribe el nombre del lugar."); return; }
+  if (lugarEd.lat == null) { msg.textContent = tr("Falta la posición: busca la dirección, usa tu posición o elige en el mapa."); return; }
+  if (!lugarEd.modos.length && !$("lTransporte").value.trim()) { msg.textContent = tr("Indica cómo llegar (al menos un medio de transporte)."); return; }
+  $("btnGuardarLugar").disabled = true;
+  const { data, error } = await sb.from("lieux").insert({
+    type: lugarEd.tipo, nom, adresse: $("lDir").value.trim() || null, lat: lugarEd.lat, lng: lugarEd.lng,
+    modos: lugarEd.modos, transport: $("lTransporte").value.trim() || null, note: $("lNota").value.trim() || null,
+    auteur_nom: miNombre().slice(0, 60),
+  }).select().single();
+  $("btnGuardarLugar").disabled = false;
+  if (error) { msg.textContent = tr("No se pudo guardar") + ": " + error.message; return; }
+  lugares.set(data.id, data);
+  if (marcaNuevoLugar && mapa) { mapa.removeLayer(marcaNuevoLugar); marcaNuevoLugar = null; }
+  hoja("panelLugar", false);
+  if (!verLugares) { verLugares = true; guardar("verLugares", true); }
+  pintarCapas();
+  if (mapa) mapa.setView([data.lat, data.lng], 14);
+  $("resumenLugares").textContent = "✅ " + tr("¡Gracias! Tu lugar ya está en el mapa para todos.");
+};
 
 async function cargarAlertas() {
   const { data, error } = await sb.from("alertes").select("*").order("cree_le", { ascending: false }).limit(500);

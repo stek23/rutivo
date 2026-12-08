@@ -1,6 +1,6 @@
 // Service worker minimal : permet d'installer l'appli sur le telephone.
-const CACHE = "rutivo-v40";
-const FICHIERS = ["./", "./index.html", "./manifest.json", "./i18n.js?v=40", "./icon-192.png", "./icon-512.png"];
+const CACHE = "rutivo-v41";
+const FICHIERS = ["./", "./index.html", "./manifest.json", "./i18n.js?v=41", "./icon-192.png", "./icon-512.png"];
 const ESPERA_RED = 6000;   // si le reseau ne repond pas en 6 s, on sert la copie en cache (jamais de chargement infini)
 
 self.addEventListener("install", (e) => {
