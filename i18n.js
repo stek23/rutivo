@@ -381,8 +381,13 @@ const HTML_TR = {
   h1SinAbono: {
     en: '🔒 No subscription', fr: '🔒 Pas d\'abonnement', de: '🔒 Kein Abo', it: '🔒 Nessun abbonamento', pt: '🔒 Sem subscrição',
   },
-  // pEntrar : traduit dynamiquement par cambiarTabAcceso() dans index.html (le texte change selon
-  // l'onglet Crear cuenta / Ya tengo cuenta), ya no se gestiona aqui.
+  pEntrar: {
+    en: 'Sign in with the <b>same email</b> you used to subscribe.',
+    fr: 'Connecte-toi avec le <b>même email</b> que celui de ton abonnement.',
+    de: 'Melde dich mit der <b>gleichen E-Mail</b> an, mit der du abonniert hast.',
+    it: 'Accedi con la <b>stessa email</b> che hai usato per abbonarti.',
+    pt: 'Entra com o <b>mesmo email</b> que usaste para subscrever.',
+  },
   pSinAbono: {
     en: 'We couldn\'t find an active subscription for <b id="emailSin"></b>.<br>Subscribe with <b>this same email</b>. Then wait a few minutes and tap “Check again”.',
     fr: 'Aucun abonnement actif trouvé pour <b id="emailSin"></b>.<br>Abonne-toi avec <b>ce même email</b>. Attends ensuite quelques minutes et appuie sur « Vérifier à nouveau ».',
