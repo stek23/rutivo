@@ -768,7 +768,18 @@ function comparar(a, b) {
     if (!fa !== !fb) return fa ? -1 : 1;             // sin fecha al final
   }
   if (orden === "nuevas") return new Date(b.cree_le) - new Date(a.cree_le);
+  // « Orden de la app » : chaque plateforme garde l'ordre de son appli, et les plateformes sont melangees
+  // (la 1re de chaque appli, puis la 2e de chaque...) au lieu d'etre empilees les unes apres les autres
+  const pa = posEnPlataforma.get(a.id), pb = posEnPlataforma.get(b.id);
+  if (pa != null && pb != null && pa !== pb) return pa - pb;
   return rangDe(b) - rangDe(a);
+}
+const posEnPlataforma = new Map();
+function calcularPosiciones(lista) {
+  posEnPlataforma.clear();
+  const grupos = new Map();
+  for (const m of lista) { const p = platDe(m) || "?"; if (!grupos.has(p)) grupos.set(p, []); grupos.get(p).push(m); }
+  for (const g of grupos.values()) g.sort((a, b) => rangDe(b) - rangDe(a)).forEach((m, i) => posEnPlataforma.set(m.id, i));
 }
 function coincide(m) {
   if (!esMision(m)) return false;
@@ -920,7 +931,9 @@ function tieneMisCiudades(m) {
   return villesLado(m).some(v => ciudadCumple(v));
 }
 function pintar() {
-  const lista =[...misiones.values()].filter(coincide)
+  const filtradas = [...misiones.values()].filter(coincide);
+  calcularPosiciones(filtradas);
+  const lista = filtradas
     .sort((a, b) => {
       const aMis = tieneMisCiudades(a), bMis = tieneMisCiudades(b);
       if (aMis !== bMis) return bMis - aMis;   // mis ciudades primero
