@@ -220,7 +220,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
     background: #fff; border: 2px solid #16a34a; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
   .icoYo { width: 16px; height: 16px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(59,130,246,.3); }
   .leaflet-popup-content { font-family: system-ui, sans-serif; font-size: 14px; }
-  .leaflet-popup-content button { margin-top: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+  .leaflet-popup-content button { margin-top: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; cursor: pointer; }
   /* Pestañas */
   .pestanas { display: flex; gap: 6px; margin-top: 10px; }
   .pest { flex: 1; background: var(--card); color: var(--sub); border: 1px solid var(--borde); border-radius: 10px;
@@ -2090,6 +2090,9 @@ $("capaLugares").onclick = () => { verLugares = !verLugares; guardar("verLugares
 pintarCapas();
 
 function pintarFormLugar() {
+  // les zones de texte ne sont pas traduites automatiquement : on traduit leur exemple ici
+  $("lTransporte").placeholder = tr("Ej: Cercanías C1 hasta Aeropuerto T4, luego bus 200 (gratis) hasta la campa, 10 min a pie.");
+  $("lNota").placeholder = tr("Horario, a quién preguntar, dónde dejar las llaves…");
   const ct = $("lTipo"); ct.innerHTML = "";
   for (const [k, t] of Object.entries(TIPOS_LUGAR)) {
     const b = el("button", "chip" + (lugarEd.tipo === k ? " on" : ""), t.ico + " " + tr(t.txt));
