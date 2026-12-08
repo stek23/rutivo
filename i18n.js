@@ -110,6 +110,10 @@ const FRASES = [
   ["Calle, ciudad", "Street, city", "Rue, ville", "Straße, Stadt", "Via, città", "Rua, cidade"],
   ["Ej: Cercanías C1 hasta Aeropuerto T4, luego bus 200 (gratis) hasta la campa, 10 min a pie.", "E.g. Train to Airport T4, then free bus 200 to the yard, 10 min walk.", "Ex : RER B jusqu'à l'aéroport, puis navette gratuite jusqu'au parc, 10 min à pied.", "Z. B.: S-Bahn bis Flughafen, dann kostenloser Bus 200 zum Platz, 10 Min. zu Fuß.", "Es: Treno fino all'aeroporto, poi bus 200 gratuito fino al piazzale, 10 min a piedi.", "Ex: Comboio até ao aeroporto, depois autocarro 200 grátis até ao parque, 10 min a pé."],
   ["Horario, a quién preguntar, dónde dejar las llaves…", "Opening hours, who to ask, where to leave the keys…", "Horaires, à qui demander, où laisser les clés…", "Öffnungszeiten, wen fragen, wo die Schlüssel lassen…", "Orari, a chi chiedere, dove lasciare le chiavi…", "Horário, a quem perguntar, onde deixar as chaves…"],
+  ["Nuevo", "New", "Nouveau", "Neu", "Nuovo", "Novo"],
+  ["Lugares cerca", "Places nearby", "Lieux à proximité", "Orte in der Nähe", "Luoghi vicini", "Locais perto"],
+  ["Cerca de la salida", "Near the departure", "Près du départ", "In der Nähe der Abfahrt", "Vicino alla partenza", "Perto da partida"],
+  ["Cerca de la llegada", "Near the arrival", "Près de l'arrivée", "In der Nähe der Ankunft", "Vicino all'arrivo", "Perto da chegada"],
   ["Mis ciudades como:", "My cities as:", "Mes villes comme :", "Meine Städte als:", "Le mie città come:", "As minhas cidades como:"],
   ["Todo (mis ciudades primero)", "All (my cities first)", "Tout (mes villes d'abord)", "Alle (meine Städte zuerst)", "Tutto (prima le mie città)", "Tudo (as minhas cidades primeiro)"],
   ["Avisos", "Alerts", "Alertes", "Benachrichtigungen", "Avvisi", "Alertas"],
@@ -282,8 +286,11 @@ const PATRONES = [
     const n = m[1], u = (UNIDADES[l] || {})[m[2]] || m[2];
     return { en: `${n} ${u} ago`, fr: `il y a ${n} ${u}`, de: `vor ${n} ${u}`, it: `${n} ${u} fa`, pt: `há ${n} ${u}` }[l];
   }],
-  [/^(\d+) misión\(es\)(?: de (\d+))? · (?:(\d+) ciudad\(es\)|todas las ciudades)$/, (m, l) => {
+  [/^(\d+) fecha\(s\)$/, (m, l) => ({ en: `${m[1]} date(s)`, fr: `${m[1]} date(s)`, de: `${m[1]} Datum/Daten`, it: `${m[1]} data/e`, pt: `${m[1]} data(s)` })[l]],
+  [/^(\d+) nueva\(s\) desde tu última visita$/, (m, l) => ({ en: `${m[1]} new since your last visit`, fr: `${m[1]} nouvelle(s) depuis ta dernière visite`, de: `${m[1]} neu seit deinem letzten Besuch`, it: `${m[1]} nuova/e dall'ultima visita`, pt: `${m[1]} nova(s) desde a tua última visita` })[l]],
+  [/^(\d+) misión\(es\)(?: de (\d+))? · (?:(\d+) ciudad\(es\)|todas las ciudades)((?: · .+)?)$/, (m, l) => {
     const [, a, b, c] = m;
+    const resto = m[4] ? m[4].split(" · ").slice(1).map(x => " · " + tr(x)).join("") : "";
     const T = {
       en: [`${a} mission(s)`, ` of ${b}`, `${c} city(ies)`, "all cities"],
       fr: [`${a} mission(s)`, ` sur ${b}`, `${c} ville(s)`, "toutes les villes"],
@@ -291,7 +298,7 @@ const PATRONES = [
       it: [`${a} missione/i`, ` su ${b}`, `${c} città`, "tutte le città"],
       pt: [`${a} missão(ões)`, ` de ${b}`, `${c} cidade(s)`, "todas as cidades"],
     }[l];
-    return T[0] + (b ? T[1] : "") + " · " + (c ? T[2] : T[3]);
+    return T[0] + (b ? T[1] : "") + " · " + (c ? T[2] : T[3]) + resto;
   }],
   [/^Mis ciudades \((\d+)\)$/, (m) => tr("Mis ciudades") + " (" + m[1] + ")"],
   [/^Países \((\d+)\)$/, (m) => tr("Países") + " (" + m[1] + ")"],

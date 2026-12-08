@@ -111,6 +111,14 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
   .mision { background: var(--card); border: 1px solid var(--borde); border-radius: 14px;
     padding: 14px; margin-bottom: 12px; animation: entra .35s ease; }
   .mision.nueva { border-color: var(--verde); }
+  .mision.yaVista:not(.abierta) { opacity: .55; }
+  .nuevoB { flex: none; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: #f59e0b; color: #1c1917; text-transform: uppercase; }
+  .lugaresB { flex: none; font-size: 12px; padding: 2px 6px; border-radius: 8px; background: var(--card2); border: 1px solid #16a34a; white-space: nowrap; }
+  .lugaresCerca { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--card2); border: 1px solid var(--borde); font-size: 13px; }
+  .lugaresCerca b { display: block; margin-bottom: 4px; }
+  .lugarCerca { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--borde); color: var(--txt); padding: 6px 0; cursor: pointer; font: inherit; }
+  .lugarCerca:first-of-type { border-top: 0; }
+  .lugarCerca small { display: block; color: var(--sub); }
   .mision.misCiudades { border: 2px solid #22c55e; }
   /* Vista compacta: origen → destino y precio; al tocar se despliega el detalle */
   .mision.compacta { padding: 8px 10px; margin-bottom: 6px; }
@@ -542,7 +550,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="i18n.js?v=41"></script>
+<script src="i18n.js?v=42"></script>
 <script>
 const SUPABASE_URL = "https://llttvzetjbpxqajhrarx.supabase.co";
 const SUPABASE_CLAVE = "sb_publishable_nujJUTDTZNHA52y3vIs-2Q_kcCIMELr";
@@ -577,6 +585,26 @@ let paisesPlat = leer("paisesPlat", {});   // { "OnLogist": ["ES"], "DriiveMe": 
 
 const misiones = new Map();   // id -> mision
 const nuevas = new Set();
+// « Nuevo » : missions absentes lors de la derniere visite ; « ya vista » : missions que l'utilisateur a ouvertes
+let idsVistos = leer("idsVistos", null);           // null = tout premier passage : rien n'est marque nouveau
+let prevVistos = new Set(idsVistos || []);
+const consultadas = new Set(leer("consultadas", []));
+function esNuevaVisita(m) { return idsVistos !== null && !prevVistos.has(m.id); }
+function marcarConsultada(id) {
+  if (consultadas.has(id)) return;
+  consultadas.add(id);
+  guardar("consultadas", [...consultadas].filter(i => misiones.has(i)).slice(-3000));
+}
+function guardarVistos() {
+  if (!misiones.size) return;
+  idsVistos = [...misiones.keys()];
+  guardar("idsVistos", idsVistos);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) guardarVistos();
+  else { prevVistos = new Set(leer("idsVistos", []) || []); if (idsVistos === null) idsVistos = []; }
+});
+window.addEventListener("pagehide", guardarVistos);
 const $ = (id) => document.getElementById(id);
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_CLAVE);
@@ -862,6 +890,7 @@ function pintar() {
   const bo = $("btnOrden"); if (bo) bo.textContent = ORDENES[orden];
   const cont = $("lista");
   cont.innerHTML = "";
+  let nNuevas = 0;
   if (!lista.length) {
     cont.innerHTML = '<div class="vacio">Ninguna misión por ahora' +
       (misCiudades.size || plataformas.size ? " con tus filtros." : ".") +
@@ -869,7 +898,8 @@ function pintar() {
   }
   for (const m of lista) {
     const d = document.createElement("div");
-    d.className = "mision" + (nuevas.has(m.id) ? " nueva" : "") + (tieneMisCiudades(m) ? " misCiudades" : "");
+    d.className = "mision" + (nuevas.has(m.id) ? " nueva" : "") + (tieneMisCiudades(m) ? " misCiudades" : "") +
+      (consultadas.has(m.id) ? " yaVista" : "");
     const cab = document.createElement("div"); cab.className = "cab";
     const p = document.createElement("span"); p.className = "plat"; p.textContent = platDe(m) || "Misión";
     const h = document.createElement("span"); h.className = "hace"; h.textContent = hace(m.cree_le);
@@ -897,6 +927,8 @@ function pintar() {
       bm.href = ruta; bm.target = "_blank"; bm.rel = "noopener"; bm.style.cssText = "display:block;text-align:center;text-decoration:none;margin-top:6px";
       d.append(bm);
     }
+    const cerca = lugaresDeMision(ori, dest);
+    if (cerca.total) d.append(cajaLugaresCerca(cerca, ori, dest));
     if (dest) {
       const br = el("button", "btn ancho regreso", "🔙 Regreso desde " + dest);
       br.onclick = () => abrirRegreso(dest);
@@ -912,7 +944,10 @@ function pintar() {
     const fila = document.createElement("div"); fila.className = "compacto";
     const pl = document.createElement("span"); pl.className = "plat"; pl.textContent = platDe(m) || "Misión";
     const rt = document.createElement("span"); rt.className = "rutaC"; rt.textContent = rutaCorta;
-    fila.append(pl, rt);
+    fila.append(pl);
+    if (esNuevaVisita(m)) { nNuevas++; fila.append(el("span", "nuevoB", tr("Nuevo"))); }
+    fila.append(rt);
+    if (cerca.total) { const lb = el("span", "lugaresB", "📌 " + cerca.total); lb.title = tr("Lugares cerca"); fila.append(lb); }
     if (pm) { const pe = document.createElement("span"); pe.className = "precio"; pe.textContent = pm[1] + " €"; fila.append(pe); }
     const ek = eurKm(m);
     if (ek != null) { const se = document.createElement("span"); se.className = "eurkm"; se.textContent = ek.toFixed(2).replace(".", ",") + " €/km"; fila.append(se); }
@@ -943,15 +978,17 @@ function pintar() {
     d.classList.add("compacta");
     if (abiertas.has(m.id)) d.classList.add("abierta");
     fila.onclick = () => {
-      if (abiertas.has(m.id)) abiertas.delete(m.id); else abiertas.add(m.id);
+      if (abiertas.has(m.id)) abiertas.delete(m.id); else { abiertas.add(m.id); marcarConsultada(m.id); d.classList.add("yaVista"); }
       d.classList.toggle("abierta");
     };
+    d.addEventListener("click", (e) => { if (e.target.closest("a")) { marcarConsultada(m.id); d.classList.add("yaVista"); } }, true);
     cont.append(d);
   }
   const total = misiones.size, vistas = lista.length;
   $("resumen").textContent = vistas + " misión(es)" + (vistas !== total ? " de " + total : "") +
     (misCiudades.size ? " · " + misCiudades.size + " ciudad(es)" : " · todas las ciudades") +
-    (misFechas.size ? " · " + misFechas.size + " fecha(s)" : "");
+    (misFechas.size ? " · " + misFechas.size + " fecha(s)" : "") +
+    (nNuevas ? " · 🆕 " + nNuevas + " nueva(s) desde tu última visita" : "");
   $("btnCiudades").textContent = "📍 Mis ciudades" + (misCiudades.size ? " (" + misCiudades.size + ")" : "");
   actualizarSolo();
   $("btnFechas").textContent = "📅 Mis Fechas" + (misFechas.size ? " (" + misFechas.size + ")" : "");
@@ -1002,6 +1039,67 @@ function distKm(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * t) * Math.cos(b[0] * t) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
+// ---------- Lugares de la comunidad cerca del origen / destino de una mision ----------
+const RADIO_LUGAR_KM = 20;
+const colaCoords = new Set();
+let trabajandoCoords = false;
+async function vaciarColaCoords() {
+  if (trabajandoCoords) return;
+  trabajandoCoords = true;
+  let hechos = 0;
+  while (colaCoords.size) {
+    const n = colaCoords.values().next().value;
+    colaCoords.delete(n);
+    if (n in coordsCiudad) continue;
+    await buscarCoords(n);
+    hechos++;
+    await new Promise(r => setTimeout(r, 1100));   // Nominatim : 1 peticion por segundo como maximo
+    if (hechos % 10 === 0) pintar();
+  }
+  trabajandoCoords = false;
+  if (hechos) pintar();
+}
+function lugaresCercaDe(ciudad) {
+  if (!ciudad || typeof lugares === "undefined" || !lugares.size) return [];
+  const c = coordDe(ciudad);
+  if (!c) { if (!(ciudad in coordsCiudad)) { colaCoords.add(ciudad); setTimeout(vaciarColaCoords, 0); } return []; }
+  return [...lugares.values()]
+    .map(l => ({ l, km: distKm(c, [l.lat, l.lng]) }))
+    .filter(x => x.km <= RADIO_LUGAR_KM)
+    .sort((a, b) => a.km - b.km);
+}
+function lugaresDeMision(ori, dest) {
+  const o = lugaresCercaDe(ori), d = lugaresCercaDe(dest);
+  return { o, d, total: new Set([...o, ...d].map(x => x.l.id)).size };
+}
+function cajaLugaresCerca(cerca, ori, dest) {
+  const caja = el("div", "lugaresCerca");
+  for (const [lista, ciudad, txt] of [[cerca.o, ori, "Cerca de la salida"], [cerca.d, dest, "Cerca de la llegada"]]) {
+    if (!lista.length) continue;
+    caja.append(el("b", null, "📌 " + tr(txt) + " (" + ciudad + ")"));
+    for (const { l, km } of lista.slice(0, 4)) {
+      const t = TIPOS_LUGAR[l.type] || TIPOS_LUGAR.otro;
+      const b = el("button", "lugarCerca", t.ico + " " + l.nom + " · " + km.toFixed(0) + " km");
+      const modos = (l.modos || []).map(k => tr(MODOS_LUGAR[k] || k)).join(" · ");
+      const extra = [modos, l.transport].filter(Boolean).join(" — ");
+      if (extra) b.append(el("small", null, extra.length > 140 ? extra.slice(0, 140) + "…" : extra));
+      b.onclick = (e) => { e.stopPropagation(); verLugarEnMapa(l); };
+      caja.append(b);
+    }
+  }
+  return caja;
+}
+function verLugarEnMapa(l) {
+  if (!verLugares) { verLugares = true; guardar("verLugares", true); }
+  cambiarVista("mapa");
+  pintarCapas();
+  setTimeout(() => {
+    if (!mapa) return;
+    mapa.setView([l.lat, l.lng], 15);
+    capaLugares.eachLayer(m => { const p = m.getLatLng(); if (p.lat === l.lat && p.lng === l.lng) m.openPopup(); });
+  }, 150);
+}
+
 function coordDe(ciudad) { const c = coordsCiudad[ciudad]; return Array.isArray(c) ? c : null; }
 async function buscarCoords(ciudad) {   // una sola peticion por ciudad, y se guarda
   if (ciudad in coordsCiudad) return;
@@ -1689,6 +1787,7 @@ async function cargarComunidad() {
   if (!rm.error) { mensajes.clear(); for (const m of rm.data) mensajes.set(m.id, m); }
   pintarAnuncios(); pintarHilos();
   cargarAlertas();
+  cargarLugares();
 }
 function arrancarComunidad() {
   if (canalComunidad) return;
@@ -2013,8 +2112,8 @@ const MODOS_LUGAR = {
   tren: "🚆 Tren", metro: "🚇 Metro", bus: "🚌 Bus", tranvia: "🚋 Tranvía",
   pie: "🚶 A pie", taxi: "🚕 Taxi / VTC", bici: "🛴 Bici / patinete", lanzadera: "🚐 Lanzadera",
 };
-let capaLugares = null, lugares = new Map(), eligiendoLugar = false, marcaNuevoLugar = null;
-let verAvisos = leer("verAvisos", true), verLugares = leer("verLugares", true);
+var capaLugares = null, lugares = new Map(), eligiendoLugar = false, marcaNuevoLugar = null;   // var : lu par pintar() avant cette ligne
+var verAvisos = leer("verAvisos", true), verLugares = leer("verLugares", true);
 let lugarEd = { tipo: "campa", modos: [], lat: null, lng: null };
 
 async function cargarLugares() {
@@ -2023,6 +2122,7 @@ async function cargarLugares() {
   lugares.clear();
   for (const l of data) lugares.set(l.id, l);
   pintarLugares();
+  pintar();
 }
 
 function pintarLugares() {
