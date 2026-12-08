@@ -393,6 +393,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
   <div id="opciones">
   <div class="fila" style="margin-top:10px;flex-wrap:wrap">
     <button class="btn prim" id="btnCiudades">📍 Mis ciudades</button>
+    <button class="btn" id="btnCerca">📡 Cerca de mí: no</button>
     <button class="btn oculto" id="btnSolo">🎯 Solo mis ciudades</button>
     <button class="btn oculto" id="btnLado">↔️ Salida o llegada</button>
     <button class="btn" id="btnFechas">📅 Mis Fechas</button>
@@ -584,7 +585,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="i18n.js?v=44"></script>
+<script src="i18n.js?v=45"></script>
 <script>
 const SUPABASE_URL = "https://llttvzetjbpxqajhrarx.supabase.co";
 const SUPABASE_CLAVE = "sb_publishable_nujJUTDTZNHA52y3vIs-2Q_kcCIMELr";
@@ -781,6 +782,10 @@ function coincide(m) {
     const f = fechasViaje(m);
     const dias = f.length ? f.map(claveDia) : (m.cree_le ? [claveDia(new Date(m.cree_le))] : []);
     if (!dias.some(d => misFechas.has(d))) return false;
+  }
+  if (radioCerca && miPos) {   // « Cerca de mí » : la salida a menos de X km de mi posicion (ciudad aun sin coordenadas : se muestra)
+    const km = kmDesdeMi(m);
+    if (km != null && km > radioCerca) return false;
   }
   if (!misCiudades.size || !soloCiudades) return true;   // sin filtro de ciudad, o "todo" : se ve todo (mis ciudades primero, ver pintar)
   return villesLado(m).some(v => ciudadCumple(v));
@@ -982,6 +987,7 @@ function pintar() {
     if (esNuevaVisita(m)) { nNuevas++; const nb = el("span", "nuevoB", "🆕"); nb.title = tr("Nuevo"); fila.append(nb); }
     fila.append(rt);
     if (cerca.total) { const lb = el("span", "lugaresB", "📌 " + cerca.total); lb.title = tr("Lugares cerca"); fila.append(lb); }
+    if (radioCerca && miPos) { const km = kmDesdeMi(m); if (km != null) fila.append(el("span", "fechaC", "📡 " + Math.round(km) + " km")); }
     if (pm) { const pe = document.createElement("span"); pe.className = "precio"; pe.textContent = pm[1] + " €"; fila.append(pe); }
     const ek = eurKm(m);
     if (ek != null) { const se = document.createElement("span"); se.className = "eurkm"; se.textContent = ek.toFixed(2).replace(".", ",") + " €/km"; fila.append(se); }
@@ -2133,6 +2139,43 @@ async function enviarAlerta(tipo) {
   mapaMsgFijo = true;
   $("resumenMapa").textContent = t.ico + " Aviso enviado. ¡Gracias! Desaparecerá solo en " + t.horas + " h.";
 }
+
+// ---------- « Cerca de mí » : missions qui partent a moins de X km de ma position GPS ----------
+const PASOS_CERCA = [0, 25, 50, 100, 200];
+var radioCerca = leer("radioCerca", 0);
+if (!PASOS_CERCA.includes(radioCerca)) radioCerca = 0;
+function ciudadSalida(m) { return origenDe(m) || (m.villes || [])[0] || null; }
+function kmDesdeMi(m) {
+  const c = ciudadSalida(m);
+  if (!c || !miPos) return null;
+  const xy = coordDe(c);
+  if (!xy) { if (!(c in coordsCiudad)) { colaCoords.add(c); setTimeout(vaciarColaCoords, 0); } return null; }
+  return distKm([miPos.lat, miPos.lng], xy);
+}
+function pintarBotonCerca() {
+  const b = $("btnCerca"); if (!b) return;
+  b.textContent = radioCerca ? (miPos ? "📡 Cerca de mí: " + radioCerca + " km" : "📡 Buscando tu posición…") : "📡 Cerca de mí: no";
+  b.classList.toggle("prim", !!radioCerca);
+}
+function actualizarPosCerca() {
+  if (!radioCerca || !("geolocation" in navigator)) return;
+  navigator.geolocation.getCurrentPosition((p) => {
+    miPos = { lat: p.coords.latitude, lng: p.coords.longitude };
+    guardar("miPos", miPos);
+    pintarBotonCerca(); pintar();
+  }, () => {
+    if (!miPos) { radioCerca = 0; guardar("radioCerca", 0); pintarBotonCerca(); pintar(); alert("Activa la ubicación (GPS) para ver las misiones cerca de ti."); }
+  }, { enableHighAccuracy: false, maximumAge: 120000, timeout: 20000 });
+}
+$("btnCerca").onclick = () => {
+  radioCerca = PASOS_CERCA[(PASOS_CERCA.indexOf(radioCerca) + 1) % PASOS_CERCA.length];
+  guardar("radioCerca", radioCerca);
+  pintarBotonCerca(); pintar();
+  actualizarPosCerca();
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden) actualizarPosCerca(); });
+pintarBotonCerca();
+actualizarPosCerca();
 
 // ---------- Lugares compartidos (campas, concesionarios…) ----------
 const TIPOS_LUGAR = {
@@ -3447,6 +3490,7 @@ document.addEventListener("visibilitychange", async () => {
     antes(vista);
     $("vMas").classList.toggle("oculto", vista !== "mas");
     app.classList.toggle("sinFiltros", ["mas", "pv", "docs", "mapa", "mensajes"].includes(vista));
+    $("btnCerca").classList.toggle("oculto", vista !== "misiones");
     if (["mas", "pv", "docs"].includes(vista)) mas.classList.add("on");
     window.scrollTo(0, 0);
   };
