@@ -509,7 +509,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="i18n.js?v=39"></script>
+<script src="i18n.js?v=40"></script>
 <script>
 const SUPABASE_URL = "https://llttvzetjbpxqajhrarx.supabase.co";
 const SUPABASE_CLAVE = "sb_publishable_nujJUTDTZNHA52y3vIs-2Q_kcCIMELr";
@@ -723,7 +723,7 @@ function pintarLadosPanel() {
     const b = document.createElement("button");
     b.className = "chip" + (ladoCiudad === k ? " on" : "");
     b.textContent = txt;
-    b.onclick = () => { ladoCiudad = k; guardar("ladoCiudad", k); actualizarSolo(); pintar(); };
+    b.onclick = () => { ladoCiudad = k; guardar("ladoCiudad", k); actualizarSolo(); pintar(); if (avisos) activarPush(); };
     cont.append(b);
   }
 }
@@ -1052,7 +1052,7 @@ pintarBotonPrecio();
 $("btnSolo").onclick = () => { soloCiudades = !soloCiudades; guardar("soloCiudades2", soloCiudades); pintar(); };
 $("btnLado").onclick = () => {
   const k = Object.keys(LADOS); ladoCiudad = k[(k.indexOf(ladoCiudad) + 1) % k.length];
-  guardar("ladoCiudad", ladoCiudad); actualizarSolo(); pintar();
+  guardar("ladoCiudad", ladoCiudad); actualizarSolo(); pintar(); if (avisos) activarPush();
 };
 $("btnListo").onclick = () => abrirPanel(false);
 $("fondo").onclick = () => abrirPanel(false);
@@ -2624,11 +2624,15 @@ async function activarPush() {
     const sub = await miSuscripcion(true);
     if (!sub) return;
     const j = sub.toJSON();
-    const fila = { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, villes: [...misCiudades], paises: paisesPlat, plats: [...plataformas], maj: new Date().toISOString() };
+    const fila = { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, villes: [...misCiudades], paises: paisesPlat, plats: [...plataformas], lado: ladoCiudad, maj: new Date().toISOString() };
     if (miPos) { fila.lat = miPos.lat; fila.lng = miPos.lng; posPushGuardada = miPos; guardar("posPush", miPos); }
     let { error } = await sb.from("push_abos").upsert(fila, { onConflict: "endpoint" });
     if (error && /plats/i.test(error.message)) {   // columna "plats" aún no creada en Supabase
       delete fila.plats;
+      ({ error } = await sb.from("push_abos").upsert(fila, { onConflict: "endpoint" }));
+    }
+    if (error && /lado/i.test(error.message)) {   // columna "lado" aún no creada en Supabase
+      delete fila.lado;
       ({ error } = await sb.from("push_abos").upsert(fila, { onConflict: "endpoint" }));
     }
     if (error && /paises/i.test(error.message)) {   // columna "paises" aún no creada en Supabase
