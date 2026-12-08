@@ -112,7 +112,13 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
     padding: 14px; margin-bottom: 12px; animation: entra .35s ease; }
   .mision.nueva { border-color: var(--verde); }
   .mision.yaVista:not(.abierta) { opacity: .55; }
-  .nuevoB { flex: none; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: #f59e0b; color: #1c1917; text-transform: uppercase; }
+  .nuevoB { flex: none; font-size: 15px; line-height: 1; }
+  /* petit ecran : le trajet sur sa propre ligne, le reste (plateforme, prix, date, liens) en dessous */
+  @media (max-width: 460px) {
+    .compacto { flex-wrap: wrap; row-gap: 6px; }
+    .compacto .rutaC { order: -1; flex: 1 1 100%; min-width: 0; }
+    .compacto .fechaC { margin-right: auto; }
+  }
   .lugaresB { flex: none; font-size: 12px; padding: 2px 6px; border-radius: 8px; background: var(--card2); border: 1px solid #16a34a; white-space: nowrap; }
   .lugaresCerca { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--card2); border: 1px solid var(--borde); font-size: 13px; }
   .lugaresCerca b { display: block; margin-bottom: 4px; }
@@ -124,7 +130,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
   .mision.compacta { padding: 8px 10px; margin-bottom: 6px; }
   .compacto { display: flex; align-items: center; gap: 6px; cursor: pointer; min-height: 30px; }
   .compacto .plat { font-size: 11px; padding: 2px 7px; flex: none; }
-  .rutaC { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rutaC { flex: 1; min-width: 34%; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .compacto .precio { font-size: 14px; white-space: nowrap; flex: none; }
   .fechaC { font-size: 12px; color: var(--sub); white-space: nowrap; flex: none; }
   .iconoRap { flex: none; text-decoration: none; font-size: 16px; line-height: 1; padding: 4px 6px; border-radius: 8px; background: var(--card2); border: 1px solid var(--borde); }
@@ -238,6 +244,34 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
   .ancho { width: 100%; padding: 12px; font-size: 15px; margin-bottom: 10px; }
   .resumen.sinpad { padding: 0 0 10px; }
   .chips.envolver { flex-wrap: wrap; overflow: visible; padding-top: 0; }
+
+  /* ===== Nouvelle structure (12/2026) : onglets en bas, filtres sur une ligne, page « Más » ===== */
+  #app.estructura header { padding: 8px 16px 0; }
+  #app.estructura h1 { font-size: 18px; }
+  #app.estructura #btnOpciones { display: none; }
+  #app.estructura #opciones { display: block !important; }
+  #app.estructura .filtros { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; flex-wrap: nowrap !important; margin: 0 !important; }
+  #app.estructura .filtros::-webkit-scrollbar { display: none; }
+  #app.estructura .filtros .btn { flex: none; padding: 6px 11px; border-radius: 999px; font-size: 13px; white-space: nowrap; font-weight: 500; }
+  #app.estructura .filtros .btn.prim { font-weight: 600; }
+  #app.estructura #plataformas { padding: 6px 0 8px; }
+  #app.estructura .pestanas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; gap: 0;
+    background: var(--card); border-top: 1px solid var(--borde); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+  #app.estructura .pest { background: none !important; border: 0 !important; border-radius: 10px; padding: 4px 2px !important;
+    font-size: 11px !important; font-weight: 600; color: var(--sub); display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.2; }
+  #app.estructura .pest .ico { font-size: 21px; line-height: 1.1; }
+  #app.estructura .pest.on { color: var(--verde); }
+  #app.estructura .pest .badge { top: 0; right: 18%; }
+  #app.estructura { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  #app.estructura.sinFiltros #opciones { display: none !important; }
+  .filaMas { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 0 !important;
+    background: var(--card) !important; color: var(--txt); border: 0 !important; border-bottom: 1px solid var(--borde) !important;
+    border-radius: 0 !important; padding: 14px 16px !important; font-size: 15px !important; font-weight: 500 !important; cursor: pointer; }
+  .grupoMas { border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; margin-bottom: 18px; }
+  .grupoMas > :last-child { border-bottom: 0 !important; }
+  .tituloMas { font-size: 13px; color: var(--sub); margin: 0 4px 8px; text-transform: uppercase; letter-spacing: .4px; }
+  .grupoMas select.filaMas { appearance: auto; }
+  #btnSalir.filaMas { color: var(--rojo); }
   /* Anuncios */
   .anuncio { background: var(--card); border: 1px solid var(--borde); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
   .ruta { font-size: 17px; font-weight: 700; margin: 6px 0; }
@@ -550,7 +584,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="i18n.js?v=42"></script>
+<script src="i18n.js?v=43"></script>
 <script>
 const SUPABASE_URL = "https://llttvzetjbpxqajhrarx.supabase.co";
 const SUPABASE_CLAVE = "sb_publishable_nujJUTDTZNHA52y3vIs-2Q_kcCIMELr";
@@ -945,7 +979,7 @@ function pintar() {
     const pl = document.createElement("span"); pl.className = "plat"; pl.textContent = platDe(m) || "Misión";
     const rt = document.createElement("span"); rt.className = "rutaC"; rt.textContent = rutaCorta;
     fila.append(pl);
-    if (esNuevaVisita(m)) { nNuevas++; fila.append(el("span", "nuevoB", tr("Nuevo"))); }
+    if (esNuevaVisita(m)) { nNuevas++; const nb = el("span", "nuevoB", "🆕"); nb.title = tr("Nuevo"); fila.append(nb); }
     fila.append(rt);
     if (cerca.total) { const lb = el("span", "lugaresB", "📌 " + cerca.total); lb.title = tr("Lugares cerca"); fila.append(lb); }
     if (pm) { const pe = document.createElement("span"); pe.className = "precio"; pe.textContent = pm[1] + " €"; fila.append(pe); }
@@ -3363,6 +3397,61 @@ function cocheOrden(txt) {
 document.addEventListener("visibilitychange", async () => {
   if (cocheOn && !document.hidden && "wakeLock" in navigator) { try { cocheLock = await navigator.wakeLock.request("screen"); } catch {} }
 });
+</script>
+<script>
+// ===== Nouvelle structure : onglets en bas, filtres sur une ligne, page « Más » (reglages et outils rares) =====
+(function () {
+  const app = $("app"); if (!app || $("vMas")) return;
+  app.classList.add("estructura");
+  // 1. filtres : la premiere ligne des options devient une rangee qui defile
+  const filaFiltros = $("btnCiudades").parentNode;
+  filaFiltros.classList.add("filtros");
+  // 2. page « Más »
+  const v = document.createElement("section"); v.id = "vMas"; v.className = "oculto";
+  const m = document.createElement("main"); v.append(m);
+  const grupo = (titulo) => { if (titulo) m.append(el("div", "tituloMas", titulo)); const g = el("div", "grupoMas"); m.append(g); return g; };
+  const herramientas = grupo("Herramientas");
+  const ir = (txt, vista) => { const b = el("button", "filaMas", txt); b.onclick = () => cambiarVista(vista); herramientas.append(b); };
+  ir("📝 PV (estado del vehículo)", "pv");
+  if ($("vDocs")) ir((TRADUCCIONES["presupuestos_facturas"]?.[idioma] || TRADUCCIONES["presupuestos_facturas"]?.es || "Presupuestos y facturas"), "docs");
+  const ajustes = grupo("Ajustes");
+  for (const id of ["btnAvisos", "btnCoche", "btnTema", "selIdioma", "btnInstalar", "btnCompartir", "btnGanchos"]) {
+    const b = $(id); if (!b) continue;
+    b.classList.remove("btn", "prim"); b.classList.add("filaMas"); b.style.marginLeft = ""; b.style.padding = "";
+    ajustes.append(b);
+  }
+  const cuenta = grupo("");
+  const salir = $("btnSalir"); salir.classList.remove("btn"); salir.classList.add("filaMas"); cuenta.append(salir);
+  $("vMensajes").after(v);
+  // 3. onglets : Misiones · Mapa · Anuncios · Mensajes · Más (PV et Factures passent dans « Más »)
+  const nav = document.querySelector(".pestanas");
+  const pest = (k) => nav.querySelector('[data-v="' + k + '"]');
+  const mas = el("button", "pest"); mas.dataset.v = "mas"; mas.innerHTML = '<span class="ico">☰</span><span>Más</span>';
+  mas.onclick = () => cambiarVista("mas");
+  for (const k of ["pv", "docs"]) { const b = pest(k); if (b) b.classList.add("oculto"); }
+  const icono = { misiones: "🚗", mapa: "🗺️", anuncios: "📋", mensajes: "💬" };
+  for (const k of ["misiones", "mapa", "anuncios", "mensajes"]) {
+    const b = pest(k); if (!b) continue;
+    const badge = b.querySelector(".badge");
+    const texto = b.textContent.replace(badge ? badge.textContent : "", "").replace(/^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, "").trim();
+    b.innerHTML = '<span class="ico">' + icono[k] + "</span>";
+    b.append(el("span", null, texto));
+    if (badge) b.append(badge);
+    nav.append(b);
+  }
+  nav.append(mas);
+  app.append(nav);
+  // 4. cambiarVista connait la page « Más » ; PV et Factures allument l'onglet « Más »
+  const antes = cambiarVista;
+  cambiarVista = function (vista) {
+    antes(vista);
+    $("vMas").classList.toggle("oculto", vista !== "mas");
+    app.classList.toggle("sinFiltros", ["mas", "pv", "docs", "mapa", "mensajes"].includes(vista));
+    if (["mas", "pv", "docs"].includes(vista)) mas.classList.add("on");
+    window.scrollTo(0, 0);
+  };
+  app.classList.toggle("sinFiltros", vista !== "misiones" && vista !== "anuncios");
+})();
 </script>
 </body>
 </html>
