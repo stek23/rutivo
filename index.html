@@ -1338,10 +1338,12 @@ function digliLi() {   // sonido "duro" para una ciudad elegida a mano : golpes 
 async function avisar(m) {
   if (typeof cocheNueva === "function") cocheNueva(m);
   if (!avisos) return;
-  if ((m.villes || []).some(v => misCiudades.has(v))) digliLi();
-  pitido();
+  // mi ciudad (o dentro de su radio, del lado elegido) : sonido especial, repetido para que se oiga bien ; si no, pitido normal
+  const miCiudad = misCiudades.size && villesLado(m).some(v => ciudadCumple(v));
+  if (miCiudad) { digliLi(); setTimeout(digliLi, 600); setTimeout(digliLi, 1200); if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]); }
+  else pitido();
   if ("Notification" in window && Notification.permission === "granted") {
-    const titulo = (platDe(m) || "Nueva misión") + ((m.villes || []).length ? " · " + m.villes.join(", ") : "");
+    const titulo = (miCiudad ? "⭐ ¡EN TU CIUDAD! " : "") + (platDe(m) || "Nueva misión") + ((m.villes || []).length ? " · " + m.villes.join(", ") : "");
     const cuerpo = limpiarTexto(m.texte).slice(0, 180);
     try {
       const reg = await navigator.serviceWorker?.getRegistration();

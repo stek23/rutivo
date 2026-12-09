@@ -1,5 +1,5 @@
 // Service worker minimal : permet d'installer l'appli sur le telephone.
-const CACHE = "rutivo-v48";
+const CACHE = "rutivo-v49";
 const FICHIERS = ["./", "./index.html", "./manifest.json", "./i18n.js?v=45", "./icon-192.png", "./icon-512.png"];
 const ESPERA_RED = 6000;   // si le reseau ne repond pas en 6 s, on sert la copie en cache (jamais de chargement infini)
 
@@ -36,10 +36,13 @@ self.addEventListener("push", (e) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((liste) => {
       // Si l'appli est ouverte a l'ecran, elle avertit deja elle-meme
       if (liste.some((c) => c.visibilityState === "visible")) return;
-      return self.registration.showNotification(d.title || "Rutivo", {
+      // mission dans une ville choisie : titre ⭐ et vibration longue, differente des autres (un son personnalise
+      // n'est pas possible quand l'appli est fermee : le telephone joue toujours son son de notification)
+      return self.registration.showNotification((d.ciudad ? "⭐ ¡EN TU CIUDAD! " : "") + (d.title || "Rutivo"), {
         body: d.body || "", icon: "icon-192.png", badge: "icon-192.png",
         tag: d.tag, renotify: !!d.tag, data: { vista: d.vista || "misiones" },
-        requireInteraction: true, vibrate: [200, 100, 200],
+        requireInteraction: true,
+        vibrate: d.ciudad ? [600, 150, 600, 150, 600, 150, 600] : [200, 100, 200],
       });
     })
   );
