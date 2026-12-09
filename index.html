@@ -549,7 +549,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
     <button class="btn" id="btnBorrar">Borrar</button>
     <button class="btn prim" id="btnListo">Listo</button>
   </div>
-  <div style="font-size:12px;color:var(--sub);margin-top:6px">Mis ciudades como:</div>
+  <div style="font-size:12px;color:var(--sub);margin-top:6px">Mis ciudades como (toca una ciudad para elegir salida / llegada y fechas solo para ella):</div>
   <div class="chips envolver" id="ladosPanel" style="padding-top:4px"></div>
   <input id="buscar" placeholder="Buscar ciudad…" autocomplete="off">
   <div style="font-size:12px;color:var(--sub)">Sin ciudades elegidas verás todas las misiones.</div>
@@ -612,6 +612,9 @@ let misCiudades = new Set(leer("ciudades", []));
 let soloCiudades = leer("soloCiudades2", false);   // false (por defecto) = todas las misiones, las de mis ciudades primero ; true = solo las de mis ciudades
 let misFechas = new Set(leer("fechas", []));
 let radiosCiudad = leer("radios", {});     // { ciudad: km }  (0 o ausente = ciudad exacta)
+// Reglage propre a chaque ville : { ciudad: { lado: "ambos"|"salida"|"llegada", desde: "AAAA-MM-JJ", hasta: "AAAA-MM-JJ" } }
+// lado absent = le reglage general (Salida / Llegada / les deux) ; desde/hasta vides = toutes les dates
+let ajustesCiudad = leer("ajustesCiudad", {});
 let coordsCiudad = leer("coords", {});     // cache { ciudad: [lat, lon] } (null si no encontrada)
 // Plataformas elegidas (varias posibles). Vacío = todas. Recupera la antigua elección única.
 let plataformas = new Set(leer("plataformas", leer("plataforma", "") ? [leer("plataforma", "")] : []));
@@ -799,13 +802,37 @@ function coincide(m) {
     if (km != null && km > radioCerca) return false;
   }
   if (!misCiudades.size || !soloCiudades) return true;   // sin filtro de ciudad, o "todo" : se ve todo (mis ciudades primero, ver pintar)
-  return villesLado(m).some(v => ciudadCumple(v));
+  return cumpleMisCiudades(m);
 }
 // Mis ciudades como salida, llegada o las dos. La salida es lo que va antes de la flecha del texto ("A → B", "A | -> | B").
 const LADOS = { ambos: "↔️ Salida o llegada", salida: "🛫 Solo salida", llegada: "🛬 Solo llegada" };
 let ladoCiudad = leer("ladoCiudad", "ambos");
 if (!LADOS[ladoCiudad]) ladoCiudad = "ambos";
-function villesLado(m) {
+function villesLado(m) { return villesLadoCon(m, ladoCiudad); }
+function ladoDe(c) { const l = (ajustesCiudad[c] || {}).lado; return LADOS[l] ? l : ladoCiudad; }
+function cumpleCon(c, v) {   // la ciudad v de una mision corresponde a mi ciudad c (exacta o dentro de su radio)
+  if (c === v) return true;
+  const r = radiosCiudad[c] || 0;
+  if (!r) return false;
+  const a = coordDe(c), b = coordDe(v);
+  return !!(a && b && distKm(a, b) <= r);
+}
+function fechaCiudadOk(m, c) {   // fechas propias de la ciudad (desde / hasta) ; sin fecha en el texto : el dia de publicacion
+  const a = ajustesCiudad[c] || {};
+  if (!a.desde && !a.hasta) return true;
+  const f = fechasViaje(m);
+  const dias = f.length ? f.map(claveDia) : (m.cree_le ? [claveDia(new Date(m.cree_le))] : []);
+  if (!dias.length) return true;
+  return dias.some(d => (!a.desde || d >= a.desde) && (!a.hasta || d <= a.hasta));
+}
+function cumpleMisCiudades(m) {   // cada ciudad con su lado (salida / llegada) y sus fechas
+  for (const c of misCiudades) {
+    if (!fechaCiudadOk(m, c)) continue;
+    if (villesLadoCon(m, ladoDe(c)).some(v => cumpleCon(c, v))) return true;
+  }
+  return false;
+}
+function villesLadoCon(m, ladoCiudad) {
   const vs = m.villes || [];
   if (ladoCiudad === "ambos") return vs;
   const t = sinAcentos(limpiarTexto(m.texte));
@@ -928,7 +955,7 @@ function textoBoton(t) {
 // ---------- Pintar ----------
 const abiertas = new Set();   // misiones desplegadas (se conservan al repintar)
 function tieneMisCiudades(m) {
-  return villesLado(m).some(v => ciudadCumple(v));
+  return misCiudades.size > 0 && cumpleMisCiudades(m);
 }
 function pintar() {
   const filtradas = [...misiones.values()].filter(coincide);
@@ -1081,6 +1108,12 @@ function pintarCiudades() {
     b.className = "chip" + (misCiudades.has(c) ? " on" : "");
     b.textContent = c;
     if (radiosCiudad[c]) b.textContent = c + " · " + radiosCiudad[c] + " km";
+    if (misCiudades.has(c)) {   // reglage propre : 🛫 / 🛬 / ↔️ et dates
+      const a = ajustesCiudad[c] || {};
+      b.textContent += " · " + ({ salida: "🛫", llegada: "🛬", ambos: "↔️" })[ladoDe(c)];
+      const dm = s => s ? s.slice(8, 10) + "/" + s.slice(5, 7) : "";
+      if (a.desde || a.hasta) b.textContent += " " + (a.desde === a.hasta ? dm(a.desde) : (dm(a.desde) || "…") + "-" + (dm(a.hasta) || "…"));
+    }
     b.onclick = () => abrirRadio(c);
     cont.append(b);
   }
@@ -1195,16 +1228,53 @@ function abrirRadio(c) {
   valor.append("Rayon : ", rv, " km  ", document.createElement("small")); valor.lastChild.textContent = "(0 = ville exacte)";
   const rr = document.createElement("input"); rr.type = "range"; rr.min = 0; rr.max = 300; rr.step = 5; rr.value = radiosCiudad[c] || 0; rr.style.width = "100%";
   rr.oninput = () => rv.textContent = rr.value;
+  // Depart / arrivee et dates, propres a cette ville
+  const aj = Object.assign({}, ajustesCiudad[c] || {});
+  let ladoSel = LADOS[aj.lado] ? aj.lado : ladoCiudad;
+  const tLado = document.createElement("div"); tLado.style.cssText = "font-size:13px;margin-top:14px;font-weight:600"; tLado.textContent = "Cette ville comme :";
+  const ladosC = document.createElement("div"); ladosC.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:6px";
+  const pintarLadosC = () => {
+    ladosC.innerHTML = "";
+    for (const [k, txt] of [["salida", "🛫 Départ"], ["llegada", "🛬 Arrivée"], ["ambos", "↔️ Les deux"]]) {
+      const b = document.createElement("button"); b.className = "chip" + (ladoSel === k ? " on" : ""); b.textContent = txt;
+      b.onclick = () => { ladoSel = k; pintarLadosC(); };
+      ladosC.append(b);
+    }
+  };
+  pintarLadosC();
+  const tFechas = document.createElement("div"); tFechas.style.cssText = "font-size:13px;margin-top:14px;font-weight:600"; tFechas.textContent = "Dates (vide = toutes les dates) :";
+  const estiloF = "flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #ccc;font-size:14px;color:#111;background:#fff";
+  const desde = document.createElement("input"); desde.type = "date"; desde.value = aj.desde || ""; desde.style.cssText = estiloF;
+  const hasta = document.createElement("input"); hasta.type = "date"; hasta.value = aj.hasta || ""; hasta.style.cssText = estiloF;
+  desde.onchange = () => { if (desde.value && (!hasta.value || hasta.value < desde.value)) hasta.value = desde.value; };
+  const filaF = document.createElement("div"); filaF.style.cssText = "display:flex;gap:6px;align-items:center;margin-top:6px";
+  const sep = document.createElement("span"); sep.textContent = "au";
+  const lblDu = document.createElement("span"); lblDu.textContent = "du";
+  filaF.append(lblDu, desde, sep, hasta);
+  const borrarF = document.createElement("button"); borrarF.className = "chip"; borrarF.style.marginTop = "6px"; borrarF.textContent = "Toutes les dates";
+  borrarF.onclick = () => { desde.value = ""; hasta.value = ""; };
   const aviso = document.createElement("div"); aviso.style.cssText = "font-size:12px;margin-top:8px;color:#b45309";
   if (!coordDe(c)) aviso.textContent = "Coordonnées en cours de recherche : seule la ville exacte est utilisée pour l'instant.";
   const botones = document.createElement("div"); botones.style.cssText = "display:flex;gap:8px;margin-top:14px;flex-wrap:wrap";
   const cerrar = () => ov.remove();
   const mk = (txt, fn) => { const b = document.createElement("button"); b.className = "chip on"; b.textContent = txt; b.onclick = fn; return b; };
   botones.append(
-    mk("✔ Choisir", () => { misCiudades.add(c); radiosCiudad[c] = +rr.value; guardar("ciudades", [...misCiudades]); guardar("radios", radiosCiudad); pintarCiudades(); pintar(); precargarCoords(); cerrar(); }),
-    mk("✖ Retirer", () => { misCiudades.delete(c); delete radiosCiudad[c]; guardar("ciudades", [...misCiudades]); guardar("radios", radiosCiudad); pintarCiudades(); pintar(); cerrar(); }),
+    mk("✔ Choisir", () => {
+      misCiudades.add(c); radiosCiudad[c] = +rr.value;
+      let d = desde.value, h = hasta.value;
+      if (d && h && h < d) [d, h] = [h, d];
+      ajustesCiudad[c] = { lado: ladoSel, desde: d, hasta: h };
+      guardar("ciudades", [...misCiudades]); guardar("radios", radiosCiudad); guardar("ajustesCiudad", ajustesCiudad);
+      pintarCiudades(); pintar(); precargarCoords(); if (avisos) activarPush(); cerrar();
+    }),
+    mk("✖ Retirer", () => {
+      misCiudades.delete(c); delete radiosCiudad[c]; delete ajustesCiudad[c];
+      guardar("ciudades", [...misCiudades]); guardar("radios", radiosCiudad); guardar("ajustesCiudad", ajustesCiudad);
+      pintarCiudades(); pintar(); if (avisos) activarPush(); cerrar();
+    }),
     mk("Fermer", cerrar));
-  caja.append(titulo, valor, rr, aviso, botones);
+  caja.style.maxHeight = "90vh"; caja.style.overflowY = "auto";
+  caja.append(titulo, valor, rr, tLado, ladosC, tFechas, filaF, borrarF, aviso, botones);
   ov.append(caja); ov.onclick = e => { if (e.target === ov) cerrar(); };
   document.body.append(ov);
   buscarCoords(c).then(() => { if (coordDe(c)) aviso.textContent = ""; });
@@ -1339,7 +1409,7 @@ async function avisar(m) {
   if (typeof cocheNueva === "function") cocheNueva(m);
   if (!avisos) return;
   // mi ciudad (o dentro de su radio, del lado elegido) : sonido especial, repetido para que se oiga bien ; si no, pitido normal
-  const miCiudad = misCiudades.size && villesLado(m).some(v => ciudadCumple(v));
+  const miCiudad = misCiudades.size && cumpleMisCiudades(m);
   if (miCiudad) { digliLi(); setTimeout(digliLi, 600); setTimeout(digliLi, 1200); if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]); }
   else pitido();
   if ("Notification" in window && Notification.permission === "granted") {
@@ -3055,9 +3125,14 @@ async function activarPush() {
     const sub = await miSuscripcion(true);
     if (!sub) return;
     const j = sub.toJSON();
-    const fila = { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, villes: [...misCiudades], paises: paisesPlat, plats: [...plataformas], lado: ladoCiudad, maj: new Date().toISOString() };
+    const fila = { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, villes: [...misCiudades], paises: paisesPlat, plats: [...plataformas], lado: ladoCiudad, maj: new Date().toISOString(),
+      ajustes: Object.fromEntries([...misCiudades].filter(c => ajustesCiudad[c]).map(c => [c, ajustesCiudad[c]])) };
     if (miPos) { fila.lat = miPos.lat; fila.lng = miPos.lng; posPushGuardada = miPos; guardar("posPush", miPos); }
     let { error } = await sb.from("push_abos").upsert(fila, { onConflict: "endpoint" });
+    if (error && /ajustes/i.test(error.message)) {   // columna "ajustes" aún no creada en Supabase
+      delete fila.ajustes;
+      ({ error } = await sb.from("push_abos").upsert(fila, { onConflict: "endpoint" }));
+    }
     if (error && /plats/i.test(error.message)) {   // columna "plats" aún no creada en Supabase
       delete fila.plats;
       ({ error } = await sb.from("push_abos").upsert(fila, { onConflict: "endpoint" }));
