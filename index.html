@@ -2446,14 +2446,29 @@ function partesRuta(m) {   // separa salida / llegada del texto ("A → B", "A =
                            .filter(h => h.i >= 0).sort((a, b) => a.i - b.i);
       if (hits.length >= 2) return { antes: hits[0].v, despues: hits[1].v };
     }
-    // "Alcobendas Melilla Salida de..." sin villes: dos palabras = salida y llegada
     if (pre) {
-      const w = pre[1].replace(/[^\p{L}\s'.-]/gu, " ").trim().split(/\s+/);
+      // sin los "(Est)", "(Norte)"... que DriiveMe pone tras una ciudad : "Úbeda Córdoba (Est)" -> "Úbeda Córdoba"
+      const limpio = pre[1].replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+      // una sola ciudad conocida : lo que va antes es la salida, ella la llegada (o al reves si esta al principio)
+      const sinA = sinAcentos(limpio).toLowerCase();
+      const unica = (m.villes || []).map(v => ({ v, i: sinA.indexOf(sinAcentos(v).toLowerCase()) })).filter(h => h.i >= 0);
+      if (unica.length === 1) {
+        const { i } = unica[0], largo = sinAcentos(unica[0].v).length;
+        const izq = limpio.slice(0, i).trim(), der = limpio.slice(i + largo).trim();
+        if (izq && !der) return { antes: izq, despues: limpio.slice(i).trim() };
+        if (!izq && der) return { antes: limpio.slice(0, i + largo).trim(), despues: der };
+      }
+      // "Alcobendas Melilla Salida de..." sin villes: dos palabras = salida y llegada
+      const w = limpio.replace(/[^\p{L}\s'.-]/gu, " ").trim().split(/\s+/);
       if (w.length === 2) return { antes: w[0], despues: w[1] };
     }
     // Drive Flow: "HOY O MAÑANA PORRIÑO ARACENA 160€ más IVA" -> dos palabras antes del precio
     if (/#DriveFlow/i.test(m.texte || "")) {
-      const df = txt.match(/^\s*((?:(?:HOY|MAÑANA|MANANA|PASADO|URGENTE|O|Y|LUNES|MARTES|MIÉRCOLES|MIERCOLES|JUEVES|VIERNES|SÁBADO|SABADO|DOMINGO)\s+)*)(\p{Lu}[\p{L}'.-]*)\s+(\p{Lu}[\p{L}'.-]*)\s+\d+\s*€/u);
+      const tdf = txt.replace(/^\s*WhatsApp[^:\n]*:\s*/i, "");   // "WhatsApp Business : MAÑANA MADRID BCN 130€" : sin el prefijo
+      // "Tengo un Sevilla - Valencia 120€", "Sevilla- Palma 250€"
+      const guion = tdf.match(/(\p{Lu}[\p{L}'.]*(?:\s+(?:de|del|la|el)\s+\p{Lu}[\p{L}'.]*)?)\s*-\s*(\p{Lu}[\p{L}'.]*(?:\s+(?:de|del|la|el)\s+\p{Lu}[\p{L}'.]*)?)\s+\d+\s*€/u);
+      if (guion) return { antes: guion[1], despues: guion[2] };
+      const df = tdf.match(/^\s*((?:(?:HOY|MAÑANA|MANANA|PASADO|URGENTE|O|Y|LUNES|MARTES|MIÉRCOLES|MIERCOLES|JUEVES|VIERNES|SÁBADO|SABADO|DOMINGO)\s+)*)(\p{Lu}[\p{L}'.-]*)\s+(\p{Lu}[\p{L}'.-]*)\s+\d+\s*€/u);
       if (df) return { antes: df[2], despues: df[3] };
     }
     return null;
@@ -2469,7 +2484,15 @@ function nombreBruto(trozo, lado) {   // "Porriño (36475) - 82€" -> "Porriño
   let t = trozo.replace(/^[^|\n]*?:\s+/, "");
   if (lado === "antes") t = t.split("|").map(s => s.trim()).filter(Boolean).pop() || "";   // Otoqi: "ALQUIBER | Dos Hermanas |" -> la ciudad, no la empresa
   t = t.split(/\(|\s[-–—|·]\s|,|\d{3,}|€/)[0].replace(/[^\p{L}\s'.-]/gu, " ").replace(/\s+/g, " ").trim();
-  if (lado === "antes") { const w = t.split(" "); t = w.slice(-3).join(" "); }
+  if (lado === "antes") {
+    // los 3 ultimos palabras (quita prefijos tipo "HOY MADRID"), pero sin cortar un nombre compuesto :
+    // "Castelló de la Plana", "Torres de la Alameda", "San Sebastián de los Reyes" (antes salia "de la Plana")
+    const w = t.split(" ");
+    let ini = Math.max(0, w.length - 3);
+    const union = /^(de|del|la|las|los|el|y|i|d'|l'|sur|en|al)$/i, prefijo = /^(san|santa|sant|santo|sta|el|la|los|las|villa|torre|torres|puerto|alcala|alcalá)$/i;
+    while (ini > 0 && w.length - ini < 6 && (union.test(w[ini]) || prefijo.test(w[ini - 1]))) ini--;
+    t = w.slice(ini).join(" ");
+  }
   return t.length >= 2 && t.length <= 40 ? t : null;
 }
 function destinoDe(m) {
