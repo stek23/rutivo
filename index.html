@@ -103,6 +103,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
     background: var(--card); color: var(--txt); font-size: 13px; cursor: pointer; }
   .chip.on { background: var(--verde-osc); border-color: var(--verde-osc); }
   .resumen { font-size: 13px; color: var(--sub); padding: 8px 16px 0; }
+  .lectores:empty { display: none; }
   .lectores { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; font-size: 12px; }
   .lectores span { padding: 3px 9px; border-radius: 999px; background: var(--card2); color: var(--sub); white-space: nowrap; }
   .lectores span.mal { background: #fef3c7; color: #78350f; font-weight: 600; }
@@ -1474,7 +1475,7 @@ async function cargar() {
 }
 
 // ---------- Estado de los lectores (tabla lecteurs, escrita por cada bot en cada lectura) ----------
-const LECTORES = ["OnLogist", "Hiflow", "Otoqi", "Flovi", "Draiver"];
+const LECTORES = ["DriiveMe", "OnLogist", "Hiflow", "Otoqi", "Flovi", "Draiver"];   // visible solo para el admin (RLS de la tabla lecteurs)
 const LIMITE_MIN = { OnLogist: 15, Hiflow: 12, Draiver: 20 };   // minutos sin lectura antes de avisar (una lectura completa dura 3-5 min)
 let lectores = [];
 async function cargarLectores() {
@@ -1491,6 +1492,7 @@ function pintarLectores() {
     const reciente = min != null && min <= (LIMITE_MIN[nombre] || 10);
     const s = document.createElement("span");
     if (l.note === "maj" && !l.ok) { s.className = "mal"; s.textContent = "⚠️ " + nombre + " · actualizar app"; }
+    else if (l.note === "pausa" && reciente) { s.textContent = "🌙 " + nombre + " · pausa hasta 7h"; }
     else if (reciente) { s.textContent = "✅ " + nombre + (min < 1 ? " · ahora" : " · " + min + " min"); }
     else {
       s.className = "mal";
