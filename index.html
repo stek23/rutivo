@@ -112,7 +112,8 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
     padding: 14px; margin-bottom: 12px; animation: entra .35s ease; }
   .mision.nueva { border-color: var(--verde); }
   .mision.yaVista:not(.abierta) { opacity: .55; }
-  .nuevoB { flex: none; font-size: 15px; line-height: 1; }
+  .nuevoB { flex: none; font-size: 10px; font-weight: 800; line-height: 1.2; padding: 2px 6px; border-radius: 999px;
+    background: #f59e0b; color: #1c1917; letter-spacing: .3px; }
   /* petit ecran : le trajet sur sa propre ligne, le reste (plateforme, prix, date, liens) en dessous */
   @media (max-width: 460px) {
     .compacto { flex-wrap: wrap; row-gap: 6px; }
@@ -627,7 +628,33 @@ const nuevas = new Set();
 let idsVistos = leer("idsVistos", null);           // null = tout premier passage : rien n'est marque nouveau
 let prevVistos = new Set(idsVistos || []);
 const consultadas = new Set(leer("consultadas", []));
-function esNuevaVisita(m) { return idsVistos !== null && !prevVistos.has(m.id); }
+// Badge NUEVA : mission vue pour la premiere fois sur ce telephone il y a moins de 2 h, et pas encore ouverte.
+// (avant : il disparaissait des qu'on quittait Rutivo un instant, ex. pour aller voir dans l'appli DriiveMe)
+const DURACION_NUEVA = 2 * 3600 * 1000;
+const primeraVezGuardada = leer("primeraVista", null);
+const primeraVista = primeraVezGuardada || {};      // { id: heure de premiere vue (ms) } ; negatif = deja la avant (pas nouvelle)
+const arranqueApp = Date.now();
+let primeraVistaCambio = false;
+function registrarVistas() {
+  const ahora = Date.now();
+  for (const id of misiones.keys()) {
+    if (id in primeraVista) continue;
+    // tout premier lancement : ce qui se charge au demarrage n'est pas "nouveau" (sauf si absent de la derniere visite)
+    const yaEstaba = !primeraVezGuardada && (idsVistos ? prevVistos.has(id) : ahora - arranqueApp < 60000);
+    primeraVista[id] = yaEstaba ? -ahora : ahora;
+    primeraVistaCambio = true;
+  }
+  if (primeraVistaCambio) {
+    primeraVistaCambio = false;
+    // on oublie apres 10 jours (pas selon la liste chargee : au demarrage elle est encore incomplete)
+    for (const id in primeraVista) if (ahora - Math.abs(primeraVista[id]) > 10 * 86400000) delete primeraVista[id];
+    guardar("primeraVista", primeraVista);
+  }
+}
+function esNuevaVisita(m) {
+  const t = primeraVista[m.id];
+  return t > 0 && Date.now() - t < DURACION_NUEVA && !consultadas.has(m.id);
+}
 function marcarConsultada(id) {
   if (consultadas.has(id)) return;
   consultadas.add(id);
@@ -958,6 +985,7 @@ function tieneMisCiudades(m) {
   return misCiudades.size > 0 && cumpleMisCiudades(m);
 }
 function pintar() {
+  registrarVistas();
   const filtradas = [...misiones.values()].filter(coincide);
   calcularPosiciones(filtradas);
   const lista = filtradas
@@ -1024,7 +1052,7 @@ function pintar() {
     const pl = document.createElement("span"); pl.className = "plat"; pl.textContent = platDe(m) || "Misión";
     const rt = document.createElement("span"); rt.className = "rutaC"; rt.textContent = rutaCorta;
     fila.append(pl);
-    if (esNuevaVisita(m)) { nNuevas++; const nb = el("span", "nuevoB", "🆕"); nb.title = tr("Nuevo"); fila.append(nb); }
+    if (esNuevaVisita(m)) { nNuevas++; const nb = el("span", "nuevoB", "NEW"); nb.title = tr("Nuevo"); fila.append(nb); }
     fila.append(rt);
     if (cerca.total) { const lb = el("span", "lugaresB", "📌 " + cerca.total); lb.title = tr("Lugares cerca"); fila.append(lb); }
     if (radioCerca && miPos) { const km = kmDesdeMi(m); if (km != null) fila.append(el("span", "fechaC", "📡 " + Math.round(km) + " km")); }
@@ -1068,7 +1096,7 @@ function pintar() {
   $("resumen").textContent = vistas + " misión(es)" + (vistas !== total ? " de " + total : "") +
     (misCiudades.size ? " · " + misCiudades.size + " ciudad(es)" : " · todas las ciudades") +
     (misFechas.size ? " · " + misFechas.size + " fecha(s)" : "") +
-    (nNuevas ? " · 🆕 " + nNuevas + " nueva(s) desde tu última visita" : "");
+    (nNuevas ? " · 🆕 " + nNuevas + " nueva(s)" : "");
   $("btnCiudades").textContent = "📍 Mis ciudades" + (misCiudades.size ? " (" + misCiudades.size + ")" : "");
   actualizarSolo();
   $("btnFechas").textContent = "📅 Mis Fechas" + (misFechas.size ? " (" + misFechas.size + ")" : "");
