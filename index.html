@@ -3403,8 +3403,8 @@ function cocheSiguiente() { cocheOcupado = false; cocheCiclo(); if (!cocheOcupad
 // Son quasi muet pendant toute la mission (lecture + réponse) : la voiture garde la radio baissée
 // au lieu de la remonter entre deux phrases (10/12)
 let cocheAud = null, cocheSilT = null;
-function cocheSonMuet() {   // 1 s de son presque muet, en boucle
-  const n = 8000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+function cocheSonMuet() {   // 8 s de son presque muet, en boucle : plus de 5 s, le telephone met la radio en pause (10/12)
+  const n = 64000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
   w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
   for (let i = 0; i < n; i++) b[44 + i] = 128 + (i % 2);
@@ -3415,7 +3415,16 @@ function cocheSilencio(on) {
   if (!on) { cocheSilT = setTimeout(() => { try { cocheAud && cocheAud.pause(); } catch {} }, 1500); return; }
   try {
     if (!cocheAud) { cocheAud = new Audio(cocheSonMuet()); cocheAud.loop = true; }
+    cocheAud.muted = false;
     cocheAud.play().catch(() => {});
+    if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: "Rutivo", artist: V.titulo });
+  } catch {}
+}
+function cochePreparar() {   // debloque le son pendant l'appui, sans couper la radio (son coupe = pas de pause radio)
+  try {
+    if (!cocheAud) { cocheAud = new Audio(cocheSonMuet()); cocheAud.loop = true; }
+    cocheAud.muted = true;
+    cocheAud.play().then(() => { cocheAud.pause(); cocheAud.muted = false; }).catch(() => {});
   } catch {}
 }
 function cocheDecidir(txt) {
@@ -3453,7 +3462,7 @@ function cocheNueva(m) {
 }
 async function cocheActivar() {
   cocheOn = true; cocheCola = []; cocheOcupado = false;
-  cocheSilencio(true); cocheSilencio(false);   // prépare le son pendant l'appui (obligatoire sur téléphone)
+  cochePreparar();
   $("coche").classList.remove("oculto");
   cocheMostrar(null);
   try { if ("wakeLock" in navigator) cocheLock = await navigator.wakeLock.request("screen"); } catch {}
