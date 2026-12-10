@@ -3394,10 +3394,26 @@ function cocheCiclo() {
   if (!m) { cocheActual = null; cocheMostrar(null); cocheEstado(""); return; }   // en reposo el micro queda apagado (si no, Android pita en bucle) (10/12)
   if (cocheRec) { cocheRec.cancel(); cocheRec = null; }
   cocheOcupado = true; cocheActual = m; cocheIntentos = 0;
+  cocheSilencio(true);
   cocheMostrar(m);
   cocheLeer(m);
 }
-function cocheSiguiente() { cocheOcupado = false; cocheCiclo(); }
+function cocheSiguiente() { cocheOcupado = false; cocheCiclo(); if (!cocheOcupado) cocheSilencio(false); }
+// Son quasi muet pendant toute la mission (lecture + réponse) : la voiture garde la radio baissée
+// au lieu de la remonter entre deux phrases (10/12)
+let cocheAC = null, cocheOsc = null, cocheSilT = null;
+function cocheSilencio(on) {
+  clearTimeout(cocheSilT);
+  if (!on) { cocheSilT = setTimeout(() => { try { cocheOsc && cocheOsc.stop(); } catch {} cocheOsc = null; try { cocheAC && cocheAC.suspend(); } catch {} }, 1500); return; }
+  try {
+    if (!cocheAC) cocheAC = new (window.AudioContext || window.webkitAudioContext)();
+    cocheAC.resume();
+    if (cocheOsc) return;
+    const g = cocheAC.createGain(); g.gain.value = 0.0005;
+    cocheOsc = cocheAC.createOscillator(); cocheOsc.frequency.value = 30;
+    cocheOsc.connect(g); g.connect(cocheAC.destination); cocheOsc.start();
+  } catch {}
+}
 function cocheDecidir(txt) {
   if (!cocheOn || !cocheActual) return;
   const tk = SINORM(txt).split(/\s+/).filter(Boolean);
@@ -3433,6 +3449,7 @@ function cocheNueva(m) {
 }
 async function cocheActivar() {
   cocheOn = true; cocheCola = []; cocheOcupado = false;
+  cocheSilencio(true); cocheSilencio(false);   // prépare le son pendant l'appui (obligatoire sur téléphone)
   $("coche").classList.remove("oculto");
   cocheMostrar(null);
   try { if ("wakeLock" in navigator) cocheLock = await navigator.wakeLock.request("screen"); } catch {}
@@ -3440,6 +3457,7 @@ async function cocheActivar() {
 }
 function cocheSalir() {
   cocheOn = false; cocheOcupado = false; cocheCola = []; cocheActual = null;
+  cocheSilencio(false);
   cocheCortar();
   try { if (cocheLock) cocheLock.release(); } catch {}
   cocheLock = null;
