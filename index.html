@@ -3264,7 +3264,7 @@ const VOZ = {
     sinEnlace: "Esta misión no tiene enlace.", norep: "No te he entendido. Di sí, no o repite.", si: "✅ Sí, abrir", no: "⏭️ Siguiente", probar: "🧪 Probar", salir: "⏹️ Salir", adios: "Modo coche desactivado.",
     sinMisiones: "No hay misiones para probar.", sinVoz: "Este navegador no sabe leer en voz alta.", sinMic: "Sin micrófono: usa los botones grandes.",
     aviso: "Úsalo solo con el vehículo parado o respetando la ley local.",
-    SI: "si vale abre abrir quiero ok dale", NO: "no siguiente ignora paso pasa", REP: "repite repetir otra otravez como perdon perdona", STOP: "para parar salir stop termina" },
+    SI: "si sí vale abre abrir quiero ok okay dale venga claro vale vamos", NO: "no siguiente ignora paso pasa nada", REP: "repite repetir otra otravez como perdon perdona", STOP: "para parar salir stop termina" },
   en: { boton: "🚗 Car mode", titulo: "🚗 Car mode", espera: "Waiting for new missions…", activo: "Car mode on. I will read new missions aloud. Say yes to open, no to skip.",
     nueva: "New mission.", pregunta: "Do you want it? Say yes or no.", escucho: "🎙️ Listening… say “yes” or “no”", habla: "🔊 Reading…", abro: "Opening the mission.", paso: "Mission skipped.",
     sinEnlace: "This mission has no link.", norep: "I did not understand. Say yes, no or repeat.", si: "✅ Yes, open", no: "⏭️ Next", probar: "🧪 Test", salir: "⏹️ Exit", adios: "Car mode off.",
@@ -3276,7 +3276,7 @@ const VOZ = {
     sinEnlace: "Cette mission n'a pas de lien.", norep: "Je n'ai pas compris. Dites oui, non ou répète.", si: "✅ Oui, ouvrir", no: "⏭️ Suivante", probar: "🧪 Tester", salir: "⏹️ Quitter", adios: "Mode voiture désactivé.",
     sinMisiones: "Aucune mission à tester.", sinVoz: "Ce navigateur ne sait pas lire à voix haute.", sinMic: "Pas de micro : utilisez les gros boutons.",
     aviso: "À utiliser seulement à l'arrêt ou selon la loi locale.",
-    SI: "oui ouvre ouvrir ok daccord accord", NO: "non suivante suivant ignore passe", REP: "repete repeter encore quoi pardon comment redis relis reprends", STOP: "stop arrete arreter quitter" },
+    SI: "oui ouais ouai wi oué ouvre ouvrir ok okay daccord accord vas vasy go bien", NO: "non nan nom nom non no nope suivante suivant ignore passe suite", REP: "repete repeter encore quoi pardon comment redis relis reprends", STOP: "stop arrete arreter quitter" },
   de: { boton: "🚗 Automodus", titulo: "🚗 Automodus", espera: "Warte auf neue Aufträge…", activo: "Automodus an. Ich lese neue Aufträge vor. Sagen Sie ja zum Öffnen, nein zum Überspringen.",
     nueva: "Neuer Auftrag.", pregunta: "Möchten Sie ihn? Sagen Sie ja oder nein.", escucho: "🎙️ Ich höre… sagen Sie „ja“ oder „nein“", habla: "🔊 Lese vor…", abro: "Ich öffne den Auftrag.", paso: "Auftrag übersprungen.",
     sinEnlace: "Dieser Auftrag hat keinen Link.", norep: "Nicht verstanden. Sagen Sie ja oder nein.", si: "✅ Ja, öffnen", no: "⏭️ Weiter", probar: "🧪 Testen", salir: "⏹️ Beenden", adios: "Automodus aus.",
@@ -3358,23 +3358,26 @@ function cocheCortar() {   // para la voz y el micro sin que se disparen sus "fi
   try { speechSynthesis.cancel(); } catch {}
   if (cocheRec) { cocheRec.cancel(); cocheRec = null; }
 }
-function cocheEscuchar(fin) {
+function cocheEscuchar(fin) {   // ecoute jusqu'a 9 s ; decide des qu'un mot connu est entendu (10/12 : avant il fallait repeter 2-3 fois)
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { cocheEstado(V.sinMic); return; }   // sin reconocimiento: solo botones
-  let hecho = false;
-  const acabar = (t) => { if (hecho) return; hecho = true; clearTimeout(cocheTimer); try { rec.stop(); } catch {} cocheRec = null; fin(t); };
+  let hecho = false, todo = "", reinicios = 0;
+  const conocido = (t) => { const tk = SINORM(t).split(/\s+/).filter(Boolean); return ["SI", "NO", "REP", "STOP"].some(k => { const S = VSET(k); return tk.some(x => S.has(x)); }); };
+  const acabar = (t) => { if (hecho) return; hecho = true; clearTimeout(cocheTimer); try { rec.abort(); } catch {} cocheRec = null; fin(t); };
   const rec = new SR();
   cocheRec = { cancel: () => { hecho = true; clearTimeout(cocheTimer); try { rec.abort(); } catch {} } };
-  rec.lang = LOCALE; rec.interimResults = false; rec.maxAlternatives = 3; rec.continuous = false;
+  rec.lang = LOCALE; rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = true;
   rec.onresult = (e) => {
     const alts = [];
-    for (const r of e.results) for (let i = 0; i < r.length; i++) alts.push(r[i].transcript);
-    acabar(alts.join(" "));
+    for (let i = e.resultIndex; i < e.results.length; i++) for (let j = 0; j < e.results[i].length; j++) alts.push(e.results[i][j].transcript);
+    const t = alts.join(" ");
+    todo += " " + t;
+    if (conocido(t)) acabar(t);
   };
-  rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { cocheEstado(V.sinMic); hecho = true; cocheRec = null; return; } acabar(null); };
-  rec.onend = () => acabar(null);
+  rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { cocheEstado(V.sinMic); hecho = true; cocheRec = null; } };
+  rec.onend = () => { if (hecho) return; if (reinicios++ < 3) { try { rec.start(); return; } catch {} } acabar(todo.trim() || null); };
   cocheEstado(V.escucho);
-  try { rec.start(); cocheTimer = setTimeout(() => acabar(null), 9000); } catch { acabar(null); }
+  try { rec.start(); cocheTimer = setTimeout(() => acabar(todo.trim() || null), 9000); } catch { acabar(null); }
 }
 function cocheLeer(m) {   // lee la misión corta; mientras habla se puede decir sí / no / repite / stop
   cocheHablar(textoVoz(m), () => { if (cocheRec) { cocheRec.cancel(); cocheRec = null; } cocheEscuchar(cocheDecidir); });
@@ -3432,7 +3435,14 @@ function cocheSilencio(on) {
     if (!cocheAud) { cocheAud = new Audio(cocheSonMuet()); cocheAud.loop = true; }
     cocheAud.muted = false;
     cocheAud.play().catch(() => {});
-    if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: "Rutivo", artist: V.titulo });
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: "Rutivo", artist: V.titulo });
+      const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
+      h("nexttrack", () => { if (cocheActual) { cocheCortar(); cocheDescartar(true); } });
+      h("previoustrack", () => { if (cocheActual) { cocheCortar(); cocheLeer(cocheActual); } });
+      h("play", () => { if (cocheActual) { cocheCortar(); cocheAbrir(cocheActual); } });
+      h("pause", () => { if (cocheActual) { cocheCortar(); cocheAbrir(cocheActual); } });
+    }
   } catch {}
 }
 function cochePreparar() {   // debloque le son pendant l'appui, sans couper la radio (son coupe = pas de pause radio)
