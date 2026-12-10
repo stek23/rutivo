@@ -1469,8 +1469,16 @@ async function cargar() {
   const data = [...(r1.data || []), ...(r2.data || [])];
   if (error) { estado(false, "Error"); $("aviso").style.display = "block"; $("aviso").textContent = "No se pudieron cargar las misiones: " + error.message; return; }
   $("aviso").style.display = "none";
+  const antes = new Set(misiones.keys());
   misiones.clear();
   for (const m of data) misiones.set(m.id, m);
+  // missions arrivees pendant que l'appli etait en arriere-plan (le direct etait coupe) : on les signale quand meme (10/12)
+  if (antes.size) {
+    const limite = Date.now() - 15 * 60000;
+    const ratees = data.filter(m => !antes.has(m.id) && new Date(m.cree_le) > limite).sort((a, b) => new Date(a.cree_le) - new Date(b.cree_le));
+    for (const m of ratees) nuevas.add(m.id);
+    ratees.filter(coincide).slice(-3).forEach(m => avisar(m));
+  }
   pintar();
   cargarLectores();
 }
@@ -1530,7 +1538,12 @@ function pararDirecto() {
 }
 
 // Al volver a la app, recargar y refrescar los "hace X min"
-document.addEventListener("visibilitychange", () => { if (!document.hidden && canal) { cargar(); if (canalComunidad) cargarComunidad(); } });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !canal) return;
+  // apres un passage sur une autre appli, le telephone coupe souvent la connexion en direct : on la refait (10/12)
+  if (canal.state !== "joined") { try { sb.removeChannel(canal); } catch {} canal = null; arrancarDirecto(); }
+  cargar(); if (canalComunidad) cargarComunidad();
+});
 // Cada minuto: recarga por seguridad (si el directo se corta) y refresca los "hace X min"
 setInterval(() => { if (canal) { cargar(); if (canalComunidad) cargarComunidad(); } }, 60000);
 
@@ -1678,6 +1691,8 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!yaControlada || recargada) return;
     recargada = true;
+    // en mode voiture on ne recharge pas (ca couperait le mode) : on attend qu'il soit quitte (10/12)
+    if (typeof cocheOn !== "undefined" && cocheOn) { window.recargaPendiente = true; return; }
     location.reload();
   });
   navigator.serviceWorker.register("sw.js").then((r) => {
@@ -3477,6 +3492,7 @@ function cocheSalir() {
   $("coche").classList.add("oculto");
   const SpeechOut = new SpeechSynthesisUtterance(V.adios); SpeechOut.lang = LOCALE;
   try { speechSynthesis.speak(SpeechOut); } catch {}
+  if (window.recargaPendiente) setTimeout(() => location.reload(), 2500);
 }
 $("btnCoche").onclick = cocheActivar;
 $("cocheSalir").onclick = cocheSalir;
