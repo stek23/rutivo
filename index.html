@@ -580,6 +580,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
     <button class="btn" id="cocheNo"></button>
   </div>
   <div class="cocheBtns">
+    <button class="btn" id="cocheMicro"></button>
     <button class="btn" id="cocheProbar"></button>
     <button class="btn" id="cocheSalir"></button>
   </div>
@@ -3350,7 +3351,7 @@ function cocheEscuchar(fin) {
 }
 function cocheLeer(m) {   // lee la misión corta; mientras habla se puede decir sí / no / repite / stop
   cocheHablar(textoVoz(m), () => { if (cocheRec) { cocheRec.cancel(); cocheRec = null; } cocheEscuchar(cocheDecidir); });
-  cocheInterrumpir(m);
+  // ya no escucha mientras habla: el micro se reiniciaba en bucle y Android pitaba (10/12)
 }
 function cocheInterrumpir(m) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -3379,7 +3380,7 @@ function cocheInterrumpir(m) {
 function cocheCiclo() {
   if (!cocheOn || cocheOcupado) return;
   const m = cocheCola.shift();
-  if (!m) { cocheActual = null; cocheMostrar(null); cocheEstado(""); cocheOir(); return; }
+  if (!m) { cocheActual = null; cocheMostrar(null); cocheEstado(""); return; }   // en reposo el micro queda apagado (si no, Android pita en bucle) (10/12)
   if (cocheRec) { cocheRec.cancel(); cocheRec = null; }
   cocheOcupado = true; cocheActual = m; cocheIntentos = 0;
   cocheMostrar(m);
@@ -3424,7 +3425,7 @@ async function cocheActivar() {
   $("coche").classList.remove("oculto");
   cocheMostrar(null);
   try { if ("wakeLock" in navigator) cocheLock = await navigator.wakeLock.request("screen"); } catch {}
-  cocheHablar(V.activo, () => { cocheEstado(""); cocheOir(); });
+  cocheHablar(V.activo, () => { cocheEstado(""); });
 }
 function cocheSalir() {
   cocheOn = false; cocheOcupado = false; cocheCola = []; cocheActual = null;
@@ -3471,7 +3472,7 @@ function cocheOir() {   // escucha en reposo: espera "Rutivo, ..."
     try { rec.stop(); } catch {}
     if (cocheRec === mine) cocheRec = null;
     if (!cocheOn || cocheOcupado) return;
-    if (txt) cocheOrden(txt); else setTimeout(cocheOir, 400);
+    if (txt) cocheOrden(txt); else cocheEstado("");   // una sola escucha por pulsacion de 🎙️
   };
   const rec = new SR();
   cocheRec = mine;
@@ -3483,8 +3484,12 @@ function cocheOir() {   // escucha en reposo: espera "Rutivo, ..."
   };
   rec.onend = () => fin(null);
   cocheEstado(V.dime);
-  try { rec.start(); } catch { hecho = true; if (cocheRec === mine) cocheRec = null; setTimeout(cocheOir, 1500); }
+  try { rec.start(); } catch { hecho = true; if (cocheRec === mine) cocheRec = null; }
 }
+Object.assign(VOZ.es, { micro: "🎙️ Hablar" }); Object.assign(VOZ.en, { micro: "🎙️ Speak" }); Object.assign(VOZ.fr, { micro: "🎙️ Parler" });
+Object.assign(VOZ.de, { micro: "🎙️ Sprechen" }); Object.assign(VOZ.it, { micro: "🎙️ Parla" }); Object.assign(VOZ.pt, { micro: "🎙️ Falar" });
+$("cocheMicro").textContent = V.micro;
+$("cocheMicro").onclick = () => { if (!cocheOn || cocheOcupado) return; cocheCortar(); cocheOir(); };
 
 function cocheCriterios(txt) {   // -> { cerca, de:[ciudades], a:[ciudades], cualquiera:[ciudades] }
   const t = normC(txt.split("|").join(" "));
@@ -3548,7 +3553,7 @@ async function cocheBuscar(q) {
   for (const c of q.cualquiera) res = res.filter(m => mismaCiudad(origen.get(m.id), c) || mismaCiudad(destino.get(m.id), c));
   if (q.cerca) {
     const pos = await posActual();
-    if (!pos) { cocheHablar(V.nopos, cocheOir); return; }
+    if (!pos) { cocheHablar(V.nopos, () => cocheEstado("")); return; }
     const ciudades = [...new Set(res.map(m => origen.get(m.id)).filter(Boolean))].slice(0, 30);
     const geos = await Promise.all(ciudades.map(geoCiudad));
     const g = new Map(ciudades.map((c, i) => [sinAcentos(c), geos[i]]));
@@ -3563,21 +3568,19 @@ async function cocheBuscar(q) {
   }
   res = res.slice(0, 5);
   if (!cocheOn || cocheOcupado) return;
-  if (!res.length) { cocheHablar(V.ninguna, cocheOir); return; }
+  if (!res.length) { cocheHablar(V.ninguna, () => cocheEstado("")); return; }
   const msg = res.length === 1 ? V.hallo1 : V.halloN.replace("{n}", res.length);
   cocheHablar(msg, () => { cocheCola = res; cocheCiclo(); });
 }
 
 function cocheOrden(txt) {
   if (!cocheOn || cocheOcupado) return;
-  const junto = SINORM(txt.split("|").join(" ")).replace(/\s+/g, "");
-  if (!/r[uoe]{1,2}t[iy][vb]/.test(junto)) { setTimeout(cocheOir, 300); return; }   // no han dicho "Rutivo": se ignora
   const q = cocheCriterios(txt);
   const hay = q.cerca || q.de.length || q.a.length || q.cualquiera.length;
   if (!hay) {
     const tk = SINORM(txt).split(/\s+/).filter(Boolean), S = VSET("STOP");
     if (tk.some(x => S.has(x))) return cocheSalir();
-    cocheHablar(V.ayuda, cocheOir); return;
+    cocheHablar(V.ayuda, () => cocheEstado("")); return;
   }
   cocheEstado("🔎 …");
   cocheBuscar(q);
