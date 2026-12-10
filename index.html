@@ -626,6 +626,7 @@ let paisesPlat = leer("paisesPlat", {});   // { "OnLogist": ["ES"], "DriiveMe": 
 
 const misiones = new Map();   // id -> mision
 const nuevas = new Set();
+const yaVistas = new Set();   // toutes les missions deja vues depuis l'ouverture : une mission retiree puis remise n'est pas « nouvelle » (10/12)
 // « Nuevo » : missions absentes lors de la derniere visite ; « ya vista » : missions que l'utilisateur a ouvertes
 let idsVistos = leer("idsVistos", null);           // null = tout premier passage : rien n'est marque nouveau
 let prevVistos = new Set(idsVistos || []);
@@ -1475,10 +1476,11 @@ async function cargar() {
   // missions arrivees pendant que l'appli etait en arriere-plan (le direct etait coupe) : on les signale quand meme (10/12)
   if (antes.size) {
     const limite = Date.now() - 15 * 60000;
-    const ratees = data.filter(m => !antes.has(m.id) && new Date(m.cree_le) > limite).sort((a, b) => new Date(a.cree_le) - new Date(b.cree_le));
+    const ratees = data.filter(m => !antes.has(m.id) && !yaVistas.has(m.id) && new Date(m.cree_le) > limite).sort((a, b) => new Date(a.cree_le) - new Date(b.cree_le));
     for (const m of ratees) nuevas.add(m.id);
     ratees.filter(coincide).slice(-3).forEach(m => avisar(m));
   }
+  for (const m of data) yaVistas.add(m.id);
   pintar();
   cargarLectores();
 }
@@ -1520,7 +1522,8 @@ function arrancarDirecto() {
     .on("postgres_changes", { event: "*", schema: "public", table: "missions" }, (cambio) => {
       if (cambio.eventType === "DELETE") { misiones.delete(cambio.old.id); pintar(); return; }
       const m = cambio.new;
-      const esNueva = cambio.eventType === "INSERT" && !misiones.has(m.id);
+      const esNueva = cambio.eventType === "INSERT" && !misiones.has(m.id) && !yaVistas.has(m.id);
+      yaVistas.add(m.id);
       misiones.set(m.id, m);
       if (esNueva) { nuevas.add(m.id); if (coincide(m)) avisar(m); }
       pintar();
