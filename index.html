@@ -3438,7 +3438,7 @@ function cocheSilencio(on) {
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({ title: "Rutivo", artist: V.titulo });
       // chaque bouton affiche son nom quelques secondes (pour savoir ce que la voiture envoie vraiment) (10/12)
-      const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, () => { cocheEstado("🎛️ " + a); if (cocheActual) { cocheCortar(); f(); } }); } catch {} };
+      const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, () => { if (cocheActual) { cocheCortar(); f(); } setTimeout(() => cocheEstado("🎛️ " + a), 400); }); } catch {} };
       const non = () => cocheDescartar(true), rep = () => cocheLeer(cocheActual), oui = () => cocheAbrir(cocheActual);
       h("nexttrack", non); h("seekforward", non);
       h("previoustrack", rep); h("seekbackward", rep);
