@@ -1130,13 +1130,15 @@ function pintarPlataformas() {
 
 // ---------- Panel de ciudades ----------
 function pintarCiudades() {
-  const q = $("buscar").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  // recherche tolerante : sans accents, s = z et b = v (« Zaragosa » trouve Zaragoza, 15/12)
+  const plier = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/z/g, "s").replace(/v/g, "b");
+  const q = plier($("buscar").value.trim());
   const extra = [...misiones.values()].flatMap(m => m.villes || []);
   const todas = [...new Set([...CIUDADES_BASE, ...extra, ...misCiudades])];
   todas.sort((a, b) => (misCiudades.has(b) - misCiudades.has(a)) || a.localeCompare(b, "es"));
   const cont = $("listaCiudades"); cont.innerHTML = "";
   for (const c of todas) {
-    if (q && !c.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)) continue;
+    if (q && !plier(c).includes(q)) continue;
     const b = document.createElement("button");
     b.className = "chip" + (misCiudades.has(c) ? " on" : "");
     b.textContent = c;
