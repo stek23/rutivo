@@ -3458,11 +3458,23 @@ function cocheSonMuet() {   // 8 s de son presque muet, en boucle : plus de 5 s,
   b.fill(128, 44);   // silence total (avant : petit sifflement 4 kHz audible sur l autoradio) (10/12)
   return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
 }
+let cocheSonUrl = null;
+function cocheSonSrc() { return cocheSonUrl || (cocheSonUrl = cocheSonMuet()); }
+// 15/12 : a la fin, un simple pause() laissait Rutivo "en pause" sur la source Bluetooth : la voiture
+// ne repassait pas a la radio. On decharge le son et on vide la session media pour rendre la main.
+function cocheLiberer() {
+  try { if (cocheAud) { cocheAud.pause(); cocheAud.removeAttribute("src"); cocheAud.load(); } } catch {}
+  if ("mediaSession" in navigator) {
+    try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch {}
+    ["nexttrack", "seekforward", "previoustrack", "seekbackward", "play", "pause", "stop"].forEach(a => { try { navigator.mediaSession.setActionHandler(a, null); } catch {} });
+  }
+}
 function cocheSilencio(on) {
   clearTimeout(cocheSilT);
-  if (!on) { cocheSilT = setTimeout(() => { try { cocheAud && cocheAud.pause(); } catch {} }, 1500); return; }
+  if (!on) { cocheSilT = setTimeout(cocheLiberer, 1500); return; }
   try {
-    if (!cocheAud) { cocheAud = new Audio(cocheSonMuet()); cocheAud.loop = true; }
+    if (!cocheAud) { cocheAud = new Audio(); cocheAud.loop = true; }
+    if (!cocheAud.getAttribute("src")) cocheAud.src = cocheSonSrc();
     cocheAud.muted = false;
     cocheAud.play().catch(() => {});
     if ("mediaSession" in navigator) {
@@ -3478,9 +3490,10 @@ function cocheSilencio(on) {
 }
 function cochePreparar() {   // debloque le son pendant l'appui, sans couper la radio (son coupe = pas de pause radio)
   try {
-    if (!cocheAud) { cocheAud = new Audio(cocheSonMuet()); cocheAud.loop = true; }
+    if (!cocheAud) { cocheAud = new Audio(); cocheAud.loop = true; }
+    if (!cocheAud.getAttribute("src")) cocheAud.src = cocheSonSrc();
     cocheAud.muted = true;
-    cocheAud.play().then(() => { cocheAud.pause(); cocheAud.muted = false; }).catch(() => {});
+    cocheAud.play().then(() => { cocheLiberer(); cocheAud.muted = false; }).catch(() => {});
   } catch {}
 }
 function cocheDecidir(txt) {
