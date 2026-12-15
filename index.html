@@ -947,7 +947,7 @@ const APPS_DIRECTAS = {
   "Otoqi": { url: "intent://app.otoqi.com/#Intent;package=com.parkopoly.prod;scheme=https;S.browser_fallback_url=https://app.otoqi.com/;end", texto: "📲 Otoqi" },
   "Flovi": { url: "android-app://io.flovi.driver.es", texto: "📲 Flovi" },
   "Hiflow": { url: "hiflow://", texto: "📲 Hiflow" },
-  "DriiveMe": { texto: "📲 DriiveMe" },
+  "DriiveMe": { pkg: "com.driiveme.driivemeapp", texto: "📲 DriiveMe" },
 };
 function enlaceApp(pkg, act) {   // act = clase de la actividad de entrada (ej. com.x.MainActivity): lanza la app directamente
   const comp = act ? ";component=" + pkg + "/" + act : "";
@@ -963,12 +963,8 @@ function enlaces(m) {
     const a = APPS_DIRECTAS[plat];
     if (a) out.push({ text: a.texto, url: a.url || enlaceApp(a.pkg, a.act) });
   } else if (plat === "DriiveMe" && out.length) {
-    // Para DriiveMe: crear botón app reemplazando www.driiveme.com -> app.driiveme.com
-    const lienWeb = out[0]?.url;
-    if (lienWeb && lienWeb.includes("www.driiveme.com")) {
-      const lienApp = lienWeb.replace("www.driiveme.com", "app.driiveme.com");
-      out.unshift({ text: "📲 DriiveMe", url: lienApp });
-    }
+    // Para DriiveMe: boton que abre la app (15/12 : antes app.driiveme.com, que no existe -> "Ce site est inaccessible")
+    if (!out.some(b => b.gancho)) out.unshift({ text: APPS_DIRECTAS.DriiveMe.texto, url: enlaceApp(APPS_DIRECTAS.DriiveMe.pkg) });
   }
   return out;
 }
