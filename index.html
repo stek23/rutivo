@@ -164,9 +164,11 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
   /* Panel de ciudades */
   .fondo { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 10; display: none; }
   .fondo.abierto { display: block; }
-  .panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 85vh; z-index: 11;
+  /* z-index 21 : au-dessus de la barre d'onglets du bas (20), qui cachait le bas des panneaux,
+     dont les villes trouvees par la recherche (« Zaragosa » invisible, 15/12) */
+  .panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 85vh; z-index: 21;
     background: var(--bg); border-top: 1px solid var(--borde); border-radius: 18px 18px 0 0;
-    padding: 16px; display: none; flex-direction: column; gap: 10px; }
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: none; flex-direction: column; gap: 10px; }
   .panel.abierto { display: flex; }
   .panel h2 { font-size: 17px; margin: 0; flex: 1; }
   .panel input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--borde);
