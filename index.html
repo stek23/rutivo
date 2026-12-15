@@ -3451,8 +3451,11 @@ function cocheSiguiente() { cocheOcupado = false; cocheCiclo(); if (!cocheOcupad
 // Son quasi muet pendant toute la mission (lecture + réponse) : la voiture garde la radio baissée
 // au lieu de la remonter entre deux phrases (10/12)
 let cocheAud = null, cocheSilT = null;
-function cocheSonMuet() {   // 8 s de son presque muet, en boucle : plus de 5 s, le telephone met la radio en pause (10/12)
-  const n = 64000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+// 15/12 : 3 s (avant 8 s). Au-dela de 5 s, Android traitait Rutivo comme une musique : le podcast d'Android Auto
+// s'arretait pour de bon. En dessous, c'est une annonce courte comme Google Maps : le podcast reprend apres.
+// Contrepartie : plus de boutons du volant (Android ne les envoie pas pour un son court).
+function cocheSonMuet() {   // 3 s de son muet, en boucle
+  const n = 24000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
   w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
   b.fill(128, 44);   // silence total (avant : petit sifflement 4 kHz audible sur l autoradio) (10/12)
