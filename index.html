@@ -946,10 +946,16 @@ const APPS_DIRECTAS = {
   // 15/12 : Chrome n'ouvre une appli que par un lien qu'elle declare (BROWSABLE) ; par le seul nom de paquet il
   // allait sur le Play Store. draiverapp:// et driivemeapp:// ouvrent l'accueil de l'appli (verifie sur les appareils).
   "Draiver": { url: enlaceEsquema("draiverapp", "com.driverdo"), texto: "📲 Draiver" },
-  "Otoqi": { url: "intent://app.otoqi.com/#Intent;package=com.parkopoly.prod;scheme=https;S.browser_fallback_url=https://app.otoqi.com/;end", texto: "📲 Otoqi" },
-  "Flovi": { url: "android-app://io.flovi.driver.es", texto: "📲 Flovi" },
-  "Hiflow": { url: "hiflow://", texto: "📲 Hiflow" },
+  // otoqi:// et hiflow:// verifies ; https://app.otoqi.com n'ouvrait pas l'appli (site web a la place).
+  "Otoqi": { url: enlaceEsquema("otoqi", "com.parkopoly.prod"), texto: "📲 Otoqi" },
+  // Flovi ne declare aucun lien d'ouverture : seule page possible = sa fiche Play Store (bouton « Ouvrir »),
+  // ou un declencheur MacroDroid (reglage « ganchos ») pour l'ouvrir en un appui.
+  "Flovi": { url: "https://play.google.com/store/apps/details?id=io.flovi.driver.es", texto: "📲 Flovi" },
+  "Hiflow": { url: enlaceEsquema("hiflow", "com.expedicar.conveyor.app"), texto: "📲 Hiflow" },
   "DriiveMe": { url: enlaceEsquema("driivemeapp", "com.driiveme.driivemeapp"), texto: "📲 DriiveMe" },
+  // https://app.onlogist.com est le lien declare par l'appli OnLogist (verifie)
+  "OnLogist": { url: "intent://app.onlogist.com/#Intent;scheme=https;package=com.mobileonlogist;S.browser_fallback_url=" +
+    encodeURIComponent("https://play.google.com/store/apps/details?id=com.mobileonlogist") + ";end", texto: "📲 OnLogist" },
 };
 function enlaceEsquema(esquema, pkg) {   // abre la app por su esquema propio ; si no esta instalada, Play Store
   return "intent://#Intent;scheme=" + esquema + ";package=" + pkg + ";S.browser_fallback_url=" +
@@ -968,9 +974,10 @@ function enlaces(m) {
   if (!out.length) {
     const a = APPS_DIRECTAS[plat];
     if (a) out.push({ text: a.texto, url: a.url || enlaceApp(a.pkg, a.act) });
-  } else if (plat === "DriiveMe" && out.length) {
-    // Para DriiveMe: boton que abre la app (15/12 : antes app.driiveme.com, que no existe -> "Ce site est inaccessible")
-    if (!out.some(b => b.gancho)) out.unshift({ text: APPS_DIRECTAS.DriiveMe.texto, url: APPS_DIRECTAS.DriiveMe.url });
+  } else if (APPS_DIRECTAS[plat] && !out.some(b => b.gancho)) {
+    // DriiveMe, OnLogist : en plus du lien web des bots, un bouton qui ouvre l'appli, en premier (15/12)
+    const a = APPS_DIRECTAS[plat];
+    out.unshift({ text: a.texto, url: a.url || enlaceApp(a.pkg, a.act) });
   }
   return out;
 }
