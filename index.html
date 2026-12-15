@@ -161,6 +161,10 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
   .cocheBtns .btn { flex: 1; padding: 22px 8px; font-size: 20px; font-weight: 700; }
   #cocheSi { background: var(--verde-osc); border-color: var(--verde-osc); }
   #cocheSalir { background: #7f1d1d; border-color: #7f1d1d; }
+  /* apres un « oui » a la voix : tout l'ecran = un bouton (Chrome n'ouvre une appli qu'apres un appui) (15/12) */
+  #cocheAbrirYa { position: fixed; inset: 0; z-index: 60; border: 0; background: var(--verde-osc); color: #fff;
+    font-size: 34px; font-weight: 800; line-height: 1.35; padding: 24px; white-space: pre-line; }
+  #cocheAbrirYa.oculto { display: none; }
   /* Panel de ciudades */
   .fondo { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 10; display: none; }
   .fondo.abierto { display: block; }
@@ -586,6 +590,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
     <button class="btn" id="cocheProbar"></button>
     <button class="btn" id="cocheSalir"></button>
   </div>
+  <button id="cocheAbrirYa" class="oculto"></button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -3524,16 +3529,30 @@ function cocheDescartar(callado) {
   if (callado) return cocheSiguiente();
   cocheHablar(V.paso, cocheSiguiente);
 }
-function cocheAbrir(m) {
+const TOCA = ({ es: "Toca la pantalla para abrir.", fr: "Touchez l'écran pour ouvrir.", en: "Tap the screen to open.",
+  it: "Tocca lo schermo per aprire.", de: "Tippen Sie auf den Bildschirm, um zu öffnen.", pt: "Toque no ecrã para abrir." })[idioma] || "Toca la pantalla para abrir.";
+let cocheTocaT = null;
+function cocheTocaCerrar() { clearTimeout(cocheTocaT); const b = $("cocheAbrirYa"); b.classList.add("oculto"); b.onclick = null; }
+function cocheIr(url) {   // appele pendant un appui sur l'ecran
+  if (/^intent:|^[a-z]+app:\/\//i.test(url)) { location.href = url; cocheSiguiente(); return; }   // appli : la page reste
+  const w = window.open(url, "_blank");
+  if (!w) { location.href = url; return; }
+  cocheSiguiente();
+}
+// gesto = appel depuis un appui (bouton « Oui, ouvrir ») ; sinon « oui » a la voix : Chrome refuse d'ouvrir une appli
+// sans appui sur l'ecran, donc tout l'ecran devient un bouton pendant 25 s (15/12)
+function cocheAbrir(m, gesto) {
   const ls = enlaces(m);
   if (!ls.length) { cocheHablar(V.sinEnlace, cocheSiguiente); return; }
   if (ls[0].gancho) { dispararGancho(ls[0].gancho); cocheSiguiente(); return; }
   const url = ls[0].url;
-  cocheHablar(V.abro, () => {
-    const w = window.open(url, "_blank");
-    if (!w) { location.href = url; return; }
-    cocheSiguiente();
-  });
+  if (gesto) { cocheIr(url); return; }
+  const b = $("cocheAbrirYa");
+  b.textContent = "👆 " + TOCA + "\n\n" + (ls[0].text || "");
+  b.classList.remove("oculto");
+  b.onclick = () => { cocheTocaCerrar(); cocheCortar(); cocheIr(url); };
+  cocheTocaT = setTimeout(() => { cocheTocaCerrar(); if (cocheOn && cocheActual === m) cocheSiguiente(); }, 25000);
+  cocheHablar(TOCA, () => {});
 }
 function cocheNueva(m) {
   if (!cocheOn || !coincide(m)) return;
@@ -3552,7 +3571,7 @@ async function cocheActivar() {
 function cocheSalir() {
   cocheOn = false; cocheOcupado = false; cocheCola = []; cocheActual = null;
   cocheSilencio(false);
-  cocheCortar();
+  cocheCortar(); cocheTocaCerrar();
   try { if (cocheLock) cocheLock.release(); } catch {}
   cocheLock = null;
   $("coche").classList.add("oculto");
@@ -3562,7 +3581,7 @@ function cocheSalir() {
 }
 $("btnCoche").onclick = cocheActivar;
 $("cocheSalir").onclick = cocheSalir;
-$("cocheSi").onclick = () => { if (cocheActual) { cocheCortar(); cocheAbrir(cocheActual); } };
+$("cocheSi").onclick = () => { if (cocheActual) { cocheCortar(); cocheAbrir(cocheActual, true); } };
 $("cocheNo").onclick = () => { cocheCortar(); if (cocheActual) cocheDescartar(true); else cocheSiguiente(); };
 $("cocheProbar").onclick = () => {
   const ultima = [...misiones.values()].filter(coincide).sort((a, b) => new Date(b.cree_le) - new Date(a.cree_le))[0];
