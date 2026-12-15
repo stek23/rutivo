@@ -943,12 +943,18 @@ const TRADUCCIONES = {
 
 // Apps que no mandan botón (aviso del móvil): abrir la app directamente (Android) o, si no está instalada, Play Store
 const APPS_DIRECTAS = {
-  "Draiver": { pkg: "com.driverdo", texto: "📲 Draiver" },
+  // 15/12 : Chrome n'ouvre une appli que par un lien qu'elle declare (BROWSABLE) ; par le seul nom de paquet il
+  // allait sur le Play Store. draiverapp:// et driivemeapp:// ouvrent l'accueil de l'appli (verifie sur les appareils).
+  "Draiver": { url: enlaceEsquema("draiverapp", "com.driverdo"), texto: "📲 Draiver" },
   "Otoqi": { url: "intent://app.otoqi.com/#Intent;package=com.parkopoly.prod;scheme=https;S.browser_fallback_url=https://app.otoqi.com/;end", texto: "📲 Otoqi" },
   "Flovi": { url: "android-app://io.flovi.driver.es", texto: "📲 Flovi" },
   "Hiflow": { url: "hiflow://", texto: "📲 Hiflow" },
-  "DriiveMe": { pkg: "com.driiveme.driivemeapp", texto: "📲 DriiveMe" },
+  "DriiveMe": { url: enlaceEsquema("driivemeapp", "com.driiveme.driivemeapp"), texto: "📲 DriiveMe" },
 };
+function enlaceEsquema(esquema, pkg) {   // abre la app por su esquema propio ; si no esta instalada, Play Store
+  return "intent://#Intent;scheme=" + esquema + ";package=" + pkg + ";S.browser_fallback_url=" +
+    encodeURIComponent("https://play.google.com/store/apps/details?id=" + pkg) + ";end";
+}
 function enlaceApp(pkg, act) {   // act = clase de la actividad de entrada (ej. com.x.MainActivity): lanza la app directamente
   const comp = act ? ";component=" + pkg + "/" + act : "";
   return "intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=" + pkg + comp + ";S.browser_fallback_url=" +
@@ -964,7 +970,7 @@ function enlaces(m) {
     if (a) out.push({ text: a.texto, url: a.url || enlaceApp(a.pkg, a.act) });
   } else if (plat === "DriiveMe" && out.length) {
     // Para DriiveMe: boton que abre la app (15/12 : antes app.driiveme.com, que no existe -> "Ce site est inaccessible")
-    if (!out.some(b => b.gancho)) out.unshift({ text: APPS_DIRECTAS.DriiveMe.texto, url: enlaceApp(APPS_DIRECTAS.DriiveMe.pkg) });
+    if (!out.some(b => b.gancho)) out.unshift({ text: APPS_DIRECTAS.DriiveMe.texto, url: APPS_DIRECTAS.DriiveMe.url });
   }
   return out;
 }
