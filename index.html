@@ -788,7 +788,8 @@ function aNumero(s) {
 function precioDe(m) { const x = (m.texte || "").match(/(\d[\d.,]{0,8})\s*€/); return x ? aNumero(x[1]) : null; }
 function kmDe(m) { const x = (m.texte || "").match(/(\d[\d.,]{0,6})\s*km\b/i); return x ? aNumero(x[1]) : null; }
 function eurKm(m) { const p = precioDe(m), k = kmDe(m); return p && k && k >= 1 ? p / k : null; }
-const PRECIOS_MIN = [0, 20, 30, 50, 80, 100, 150];
+const PRECIOS_MIN = [0, 20, 30, 50, 80, 100, 150, 200];
+const PRECIOS_CIUDAD = [0, 50, 100, 150, 200];   // prix minimum propre a une ville (15/12)
 let precioMin = leer("precioMin", 0);
 function pintarBotonPrecio() { const b = $("btnPrecio"); if (b) b.textContent = precioMin ? "💶 Desde " + precioMin + " €" : "💶 Precio mín.: no"; }
 function comparar(a, b) {
@@ -857,9 +858,16 @@ function fechaCiudadOk(m, c) {   // fechas propias de la ciudad (desde / hasta) 
   if (!dias.length) return true;
   return dias.some(d => (!a.desde || d >= a.desde) && (!a.hasta || d <= a.hasta));
 }
-function cumpleMisCiudades(m) {   // cada ciudad con su lado (salida / llegada) y sus fechas
+function precioCiudadOk(m, c) {   // prix minimum propre a la ville ; sans prix dans le texte : la mission passe
+  const min = (ajustesCiudad[c] || {}).min;
+  if (!min) return true;
+  const p = precioDe(m);
+  return p == null || p >= min;
+}
+function cumpleMisCiudades(m) {   // cada ciudad con su lado (salida / llegada), sus fechas y su precio minimo
   for (const c of misCiudades) {
     if (!fechaCiudadOk(m, c)) continue;
+    if (!precioCiudadOk(m, c)) continue;
     if (villesLadoCon(m, ladoDe(c)).some(v => cumpleCon(c, v))) return true;
   }
   return false;
@@ -1150,6 +1158,7 @@ function pintarCiudades() {
       b.textContent += " · " + ({ salida: "🛫", llegada: "🛬", ambos: "↔️" })[ladoDe(c)];
       const dm = s => s ? s.slice(8, 10) + "/" + s.slice(5, 7) : "";
       if (a.desde || a.hasta) b.textContent += " " + (a.desde === a.hasta ? dm(a.desde) : (dm(a.desde) || "…") + "-" + (dm(a.hasta) || "…"));
+      if (a.min) b.textContent += " · ≥" + a.min + " €";
     }
     b.onclick = () => abrirRadio(c);
     cont.append(b);
@@ -1290,6 +1299,19 @@ function abrirRadio(c) {
   filaF.append(lblDu, desde, sep, hasta);
   const borrarF = document.createElement("button"); borrarF.className = "chip"; borrarF.style.marginTop = "6px"; borrarF.textContent = "Toutes les dates";
   borrarF.onclick = () => { desde.value = ""; hasta.value = ""; };
+  // Prix minimum propre a cette ville (15/12)
+  let minSel = PRECIOS_CIUDAD.includes(aj.min) ? aj.min : 0;
+  const tPrecio = document.createElement("div"); tPrecio.style.cssText = "font-size:13px;margin-top:14px;font-weight:600"; tPrecio.textContent = "Prix minimum :";
+  const preciosC = document.createElement("div"); preciosC.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:6px";
+  const pintarPreciosC = () => {
+    preciosC.innerHTML = "";
+    for (const v of PRECIOS_CIUDAD) {
+      const b = document.createElement("button"); b.className = "chip" + (minSel === v ? " on" : ""); b.textContent = v ? v + " €" : "Aucun";
+      b.onclick = () => { minSel = v; pintarPreciosC(); };
+      preciosC.append(b);
+    }
+  };
+  pintarPreciosC();
   const aviso = document.createElement("div"); aviso.style.cssText = "font-size:12px;margin-top:8px;color:#b45309";
   if (!coordDe(c)) aviso.textContent = "Coordonnées en cours de recherche : seule la ville exacte est utilisée pour l'instant.";
   const botones = document.createElement("div"); botones.style.cssText = "display:flex;gap:8px;margin-top:14px;flex-wrap:wrap";
@@ -1301,6 +1323,7 @@ function abrirRadio(c) {
       let d = desde.value, h = hasta.value;
       if (d && h && h < d) [d, h] = [h, d];
       ajustesCiudad[c] = { lado: ladoSel, desde: d, hasta: h };
+      if (minSel) ajustesCiudad[c].min = minSel;
       guardar("ciudades", [...misCiudades]); guardar("radios", radiosCiudad); guardar("ajustesCiudad", ajustesCiudad);
       pintarCiudades(); pintar(); precargarCoords(); if (avisos) activarPush(); cerrar();
     }),
@@ -1311,7 +1334,7 @@ function abrirRadio(c) {
     }),
     mk("Fermer", cerrar));
   caja.style.maxHeight = "90vh"; caja.style.overflowY = "auto";
-  caja.append(titulo, valor, rr, tLado, ladosC, tFechas, filaF, borrarF, aviso, botones);
+  caja.append(titulo, valor, rr, tLado, ladosC, tFechas, filaF, borrarF, tPrecio, preciosC, aviso, botones);
   ov.append(caja); ov.onclick = e => { if (e.target === ov) cerrar(); };
   document.body.append(ov);
   buscarCoords(c).then(() => { if (coordDe(c)) aviso.textContent = ""; });
