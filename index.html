@@ -107,6 +107,11 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
   .lectores { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; font-size: 12px; }
   .lectores span { padding: 3px 9px; border-radius: 999px; background: var(--card2); color: var(--sub); white-space: nowrap; }
   .lectores span.mal { background: #fef3c7; color: #78350f; font-weight: 600; }
+  .etatPc { margin: 6px 16px 0; padding: 6px 10px; border-radius: 10px; background: var(--card2); color: var(--sub); font-size: 12px; }
+  .etatPc summary { cursor: pointer; font-weight: 600; }
+  .etatPc table { border-collapse: collapse; margin: 6px 0; }
+  .etatPc td { padding: 1px 8px 1px 0; }
+  .etatPc p { margin: 6px 0 0; }
   .compacto .eurkm { font-size: 12px; color: var(--sub); white-space: nowrap; flex: none; }
   main { padding: 10px 16px 24px; max-width: 720px; margin: 0 auto; }
   .mision { background: var(--card); border: 1px solid var(--borde); border-radius: 14px;
@@ -424,6 +429,7 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
 <!-- Vista: misiones -->
 <section id="vMisiones">
   <div class="lectores" id="lectores"></div>
+  <details class="etatPc oculto" id="etatPc"><summary id="etatPcTitre"></summary><div id="etatPcCorps"></div></details>
   <div class="resumen" id="resumen"></div>
   <main>
     <div class="aviso" id="aviso"></div>
@@ -1533,6 +1539,35 @@ let lectores = [];
 async function cargarLectores() {
   const { data, error } = await sb.from("lecteurs").select("*");
   if (!error && data) { lectores = data; pintarLectores(); }
+  cargarEtatPc();
+}
+// Etat du PC (table etat_pc, ecrite par surveillant.py toutes les 5 min ; visible seulement par l'admin)
+async function cargarEtatPc() {
+  const caja = $("etatPc"); if (!caja) return;
+  const { data, error } = await sb.from("etat_pc").select("*").limit(1);
+  if (error || !data || !data.length || !data[0].infos || !Object.keys(data[0].infos).length) { caja.classList.add("oculto"); return; }
+  const e = data[0].infos, min = Math.floor((Date.now() - new Date(data[0].maj)) / 60000);
+  const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const sites = e.sites || {}, ko = Object.keys(sites).filter((k) => !sites[k]);
+  const vieux = min > 15;
+  $("etatPcTitre").textContent = (vieux || ko.length ? "⚠️ " : "🖥️ ") + "État du PC · " +
+    (vieux ? "pas de nouvelles depuis " + (min < 60 ? min + " min" : Math.floor(min / 60) + " h") : "il y a " + (min < 1 ? "moins d'1 min" : min + " min")) +
+    (e.memoire_libre != null ? " · " + e.memoire_libre + " Go libres" : "") + (ko.length ? " · site bloqué" : "");
+  let h = "<p>💾 Mémoire libre : <b>" + esc(e.memoire_libre) + " Go</b> sur " + esc(e.memoire_totale) + " Go · BlueStacks : <b>" + esc(e.bluestacks) +
+    "</b> · lecteurs Python : <b>" + esc(e.lecteurs_python) + "</b></p>";
+  const auj = e.aujourdhui || {}, dans = e.dans_rutivo || {};
+  const plats = [...new Set([...Object.keys(dans), ...Object.keys(auj)])].sort((a, b) => (dans[b] || 0) - (dans[a] || 0));
+  if (plats.length) {
+    h += "<table><tr><td></td><td>Dans Rutivo</td><td>Nouvelles aujourd'hui</td><td>Retirées</td></tr>";
+    for (const p of plats) h += "<tr><td><b>" + esc(p) + "</b></td><td>" + (dans[p] || 0) + "</td><td>" + ((auj[p] || {}).nouvelles || 0) + "</td><td>" + ((auj[p] || {}).retirees || 0) + "</td></tr>";
+    h += "</table>";
+  }
+  h += "<p>🌐 " + Object.keys(sites).map((k) => (sites[k] ? "✅ " : "❌ ") + esc(k)).join(" · ") +
+    (ko.length && sites["Copie de secours"] ? "<br>Site bloqué depuis le PC (blocage LaLiga ?) : la copie de secours marche." : "") + "</p>";
+  if ((e.pauses || []).length) h += "<p>⏸ En pause voulue : " + e.pauses.map((p) => "<b>" + esc(p.nom) + "</b>" + (p.note ? " (" + esc(p.note) + ")" : "")).join(" · ") + "</p>";
+  if (e.bilan) h += "<p>☀️ Bilan du jour : " + esc(e.bilan) + "</p>";
+  $("etatPcCorps").innerHTML = h;
+  caja.classList.remove("oculto");
 }
 function pintarLectores() {
   const c = $("lectores"); if (!c) return;
