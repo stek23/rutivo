@@ -841,9 +841,11 @@ function coincide(m) {
     const dias = f.length ? f.map(claveDia) : (m.cree_le ? [claveDia(new Date(m.cree_le))] : []);
     if (!dias.some(d => misFechas.has(d))) return false;
   }
-  if (radioCerca && miPos) {   // « Cerca de mí » : la salida a menos de X km de mi posicion (ciudad aun sin coordenadas : se muestra)
+  if (radioCerca && miPos) {   // « Cerca de mí » : la salida a menos de X km de mi posicion
+    // salida desconocida o aun sin coordenadas : se oculta (20/12 : salian misiones de Francia desde Alicante) ;
+    // kmDesdeMi pide las coordenadas y la mision aparece en cuanto se conocen
     const km = kmDesdeMi(m);
-    if (km != null && km > radioCerca) return false;
+    if (km == null || km > radioCerca) return false;
   }
   if (!misCiudades.size || !soloCiudades) return true;   // sin filtro de ciudad, o "todo" : se ve todo (mis ciudades primero, ver pintar)
   return cumpleMisCiudades(m);
