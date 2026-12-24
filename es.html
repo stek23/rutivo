@@ -450,7 +450,37 @@ const CIUDADES_BASE = ["Alicante","San Vicente del Raspeig","San Juan de Alicant
  "Logroño","Vigo","Coruña","Santiago","Lugo","Ourense","Pontevedra","Oviedo","Gijon","Santander","Badajoz","Merida",
  "Caceres","Palma","Ibiza","Tenerife","Las Palmas","Gran Canaria","Lanzarote","Lisboa","Porto","Faro","Paris","Lyon",
  "Marseille","Toulouse","Bordeaux","Montpellier","Perpignan","Nice","Biarritz","Berlin","Munchen","Hamburg",
- "Frankfurt","Koln","Stuttgart","Dusseldorf"];
+ "Frankfurt","Koln","Stuttgart","Dusseldorf",
+ // pueblos frecuentes en las misiones (23/12/2026), los mismos que hashtags.py de los bots
+ "Torres de la Alameda","San Fernando de Henares","Loeches","Algete","Leganes","Coslada","Valdemoro",
+ "Alcala de Henares","Fuenlabrada","Torrejon de Ardoz","Arganda del Rey","Fuente el Saz de Jarama",
+ "Soto del Real","Rivas-Vaciamadrid","Mostoles","Getafe","Parla","Colmenar Viejo","Alcobendas",
+ "San Sebastian de los Reyes","Collado Villalba","Collado Mediano","Ciempozuelos","Majadahonda",
+ "Pozuelo de Alarcon","Alcorcon","Las Rozas","Daganzo","Paracuellos de Jarama","Villanueva de la Cañada",
+ "Mejorada del Campo","Arroyomolinos","Humanes de Madrid","Pinto","Campo Real","Navalcarnero",
+ "Boadilla del Monte","Tres Cantos","Azuqueca de Henares","Torrejon del Rey","Pantoja","Seseña","Esquivias",
+ "Ocaña","Illescas","Ugena","Olias del Rey","Talavera de la Reina","Alcazar de San Juan","Tomelloso",
+ "Puertollano","Motilla del Palancar","Tarancon","Campo de Criptana","Miranda de Ebro","Aranda de Duero",
+ "Benavente","Medina del Campo","Camponaraya","Santa Perpetua de Mogoda","Sant Pere de Ribes",
+ "Calonge de Segarra","Sant Boi de Llobregat","Vilanova i la Geltru","L'Hospitalet de Llobregat","Sabadell",
+ "Bellvei","El Prat de Llobregat","Rajadell","Badalona","Terrassa","Bell-lloc d'Urgell","Vila-seca",
+ "Mollet del Valles","Montcada i Reixac","Figueres","Vilanoveta","Granollers","Sant Feliu de Llobregat",
+ "Fornells de la Selva","Mataro","Gava","Amposta","Blanes","Manresa","Sant Adria de Besos",
+ "Caldes de Malavella","Rubi","Martorelles","Santa Coloma de Farners","Santa Coloma de Gramenet","Calafell",
+ "El Vendrell","Mont-ras","Barbera del Valles","Tarrega","Sitges","Calella","Canet de Mar","Torregrossa",
+ "Tortosa","Igualada","Cornella de Llobregat","Cerdanyola del Valles","Sant Cugat del Valles","Aldaia","Cheste",
+ "El Rebolledo","Torrellano","Masanasa","Quart de Poblet","Benferri","Guardamar del Segura","Sedavi",
+ "Riba-roja de Turia","Torreblanca","Chiva","Lliria","Paiporta","Meliana","Ibi","San Javier","Molina de Segura",
+ "Torre-Pacheco","Alcantarilla","Cieza","Ecija","Dos Hermanas","Albolote","Carmona","El Carpio",
+ "La Roda de Andalucia","Mairena del Alcor","Mairena del Aljarafe","Alhaurin el Grande","Alhaurin de la Torre",
+ "Alcala de Guadaira","Estepona","Benalmadena","Fuentes de Andalucia","Mazagon","Motril","La Luisiana",
+ "Palos de la Frontera","El Viso del Alcor","Sanlucar de Barrameda","Ubeda","Alhendin","La Rinconada",
+ "Castilleja de la Cuesta","Antequera","El Ejido","Chipiona","El Puerto de Santa Maria","Moron de la Frontera",
+ "Fuengirola","Torremolinos","Linares","Lucena","Almendralejo","Don Benito","Plasencia","Ponteareas",
+ "Culleredo","Porriño","Espiritu Santo","San Cibrao das Viñas","Naron","Lalin","Ordes","Maliaño","Aviles",
+ "Loiu","Elgoibar","Arrubal","Erandio","Oiartzun","Luceni","Barakaldo","Pina de Ebro","Imarcoain","Errenteria",
+ "La Puebla de Alfinden","Trapagaran","Leioa","Mungia","Binefar","Alcañiz","Corella","Zarautz","Irun",
+ "Calahorra","Monzon","Ciutadella","Calvia"];
 
 // ---------- Preferencias guardadas en el telefono ----------
 function leer(clave, def) { try { const v = localStorage.getItem(clave); return v ? JSON.parse(v) : def; } catch { return def; } }

@@ -4,86 +4,289 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
 <title>Rutivo – Publier une mission</title>
 <style>
-  :root { --bg:#0f172a; --card:#1e293b; --borde:#334155; --txt:#f1f5f9; --sub:#94a3b8; --verde:#22c55e; --rojo:#f87171; }
+  :root { --bg:#0f172a; --card:#1e293b; --borde:#334155; --txt:#f1f5f9; --sub:#94a3b8; --verde:#22c55e; --rojo:#f87171; color-scheme:dark; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.4 system-ui, sans-serif; padding:16px; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:17px/1.4 system-ui, sans-serif; padding:16px; }
   main { max-width:480px; margin:0 auto; }
-  h1 { font-size:24px; margin:8px 0 4px; } h1 span { color:var(--verde); }
+  h1 { font-size:24px; margin:8px 0 4px; color:var(--verde); }
   p.sub { color:var(--sub); margin:0 0 16px; font-size:14px; }
-  .card { background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:4px 16px 16px; }
   label { display:block; margin:12px 0 4px; font-size:14px; color:var(--sub); }
-  input, textarea, select { width:100%; background:var(--bg); color:var(--txt); border:1px solid var(--borde); border-radius:10px; padding:11px 12px; font:inherit; }
+  input, textarea, select { width:100%; min-width:0; background:var(--bg); color:var(--txt); border:1px solid var(--borde); border-radius:12px; padding:14px 12px; min-height:52px; font:inherit; }
   textarea { min-height:80px; resize:vertical; }
-  button { width:100%; margin-top:16px; background:var(--verde); color:#052e16; font-weight:700; border:0; border-radius:10px; padding:13px; font-size:16px; cursor:pointer; }
+  button { background:var(--verde); color:#052e16; font-weight:700; border:0; border-radius:10px; padding:13px; font:inherit; font-weight:700; cursor:pointer; }
   button:disabled { opacity:.6; }
-  .msg { margin-top:12px; font-size:14px; min-height:20px; } .ok { color:var(--verde); } .err { color:var(--rojo); }
-  .row { display:flex; gap:10px; } .row > div { flex:1; }
+  .ancho { width:100%; margin-top:16px; min-height:60px; font-size:19px; }
+  .msg { margin-top:12px; font-size:16px; min-height:22px; } .ok { color:var(--verde); } .err { color:var(--rojo); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end; }
   .lang { float:right; width:auto; padding:6px 8px; font-size:13px; }
+  .mis { background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:12px 14px; margin-bottom:10px; display:flex; gap:12px; align-items:center; }
+  .mis > div { flex:1; min-width:0; overflow-wrap:anywhere; } .mis small { display:block; color:var(--sub); font-size:14px; }
+  .mis button { min-height:52px; padding:10px 14px; font-size:16px; }
+  .mis.fuera > div { opacity:.55; } .mis.fuera button { background:transparent; color:var(--txt); border:1px solid var(--sub); }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 14px; clear:both; }
+  .tabs button { min-height:56px; background:var(--card); color:var(--txt); border:1px solid var(--borde); }
+  .tabs button[aria-pressed="true"] { background:var(--verde); border-color:var(--verde); color:#052e16; }
+  details { margin-top:16px; } summary { cursor:pointer; padding:10px 0; color:var(--verde); font-weight:700; }
+  .vacio { color:var(--sub); font-size:14px; }
+  #titMis { display:none; }
+  [hidden] { display:none !important; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid var(--verde); outline-offset:2px; }
+  /* Ordinateur : formulaire complet à gauche, missions à droite, sans onglets */
+  @media (min-width:900px) {
+    main { max-width:1120px; }
+    #espacio { display:grid; grid-template-columns:3fr 2fr; gap:28px; align-items:start; margin-top:20px; }
+    .tabs, summary { display:none; }
+    #form[hidden], #mis[hidden] { display:block !important; }
+    #titMis { display:block; font-size:20px; margin:0 0 12px; }
+    .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end; }
+    .row, .row2 { gap:14px; }
+    details { margin-top:0; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <select id="lang" class="lang"><option value="fr">🇫🇷 FR</option><option value="es">🇪🇸 ES</option><option value="en">🇬🇧 EN</option></select>
-  <h1><span>Rutivo</span></h1>
-  <p class="sub" id="t_sub"></p>
-  <div class="card">
-    <label for="code" id="t_code"></label>
-    <input id="code" type="password" autocomplete="off" autocapitalize="off">
-    <div class="row">
-      <div><label for="dep" id="t_dep"></label><input id="dep" type="text" maxlength="60"></div>
-      <div><label for="arr" id="t_arr"></label><input id="arr" type="text" maxlength="60"></div>
+  <select id="lang" class="lang" aria-label="Langue"><option value="fr">🇫🇷 FR</option><option value="es">🇪🇸 ES</option><option value="en">🇬🇧 EN</option></select>
+  <h1 id="titulo">Rutivo</h1>
+
+  <!-- Sans lien personnel valide -->
+  <form id="acceso" hidden>
+    <p class="sub" data-t="acceso"></p>
+    <div class="card">
+      <label for="code" data-t="code"></label>
+      <input id="code" type="password" autocomplete="off" autocapitalize="off" required>
+      <button class="ancho" id="btnCode" data-t="entrer"></button>
+      <div class="msg" id="msgCode" role="status"></div>
     </div>
-    <div class="row">
-      <div><label for="fecha" id="t_fecha"></label><input id="fecha" type="text" maxlength="40"></div>
-      <div><label for="prix" id="t_prix"></label><input id="prix" type="text" maxlength="40"></div>
+  </form>
+
+  <div id="espacio" hidden>
+    <div class="tabs">
+      <button type="button" id="tabPub" aria-pressed="true" data-t="tabPub"></button>
+      <button type="button" id="tabMis" aria-pressed="false"></button>
     </div>
-    <label for="det" id="t_det"></label>
-    <textarea id="det" maxlength="600"></textarea>
-    <label for="lien" id="t_lien"></label>
-    <input id="lien" type="url" inputmode="url" placeholder="https://" maxlength="300">
-    <button id="btn"></button>
-    <div class="msg" id="msg"></div>
+    <form id="form" class="card" novalidate>
+      <div class="row">
+        <div><label for="dep" data-t="dep"></label><input id="dep" list="ciudades" maxlength="60" autocomplete="off"></div>
+        <div><label for="arr" data-t="arr"></label><input id="arr" list="ciudades" maxlength="60" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <div><label for="jour" data-t="jour"></label><input id="jour" type="date"></div>
+        <div><label for="heure" data-t="heure"></label><input id="heure" type="time"></div>
+      </div>
+      <div class="row2">
+        <div><label for="prix" data-t="prix"></label><input id="prix" inputmode="decimal" maxlength="8" placeholder="120"></div>
+        <div><label for="contact" data-t="contact"></label><input id="contact" maxlength="80" autocomplete="off"></div>
+      </div>
+      <details id="mas">
+        <summary data-t="mas"></summary>
+        <div class="row2">
+          <div><label for="km" data-t="km"></label><input id="km" inputmode="numeric" maxlength="5" placeholder="350"></div>
+          <div><label for="vehicule" data-t="vehicule"></label><input id="vehicule" maxlength="80" placeholder="Renault Clio"></div>
+        </div>
+        <label for="det" data-t="det"></label>
+        <textarea id="det" maxlength="600"></textarea>
+        <label for="lien" data-t="lien"></label>
+        <input id="lien" type="url" inputmode="url" placeholder="https://" maxlength="300">
+      </details>
+      <button class="ancho" id="btn" data-t="btn"></button>
+      <div class="msg" id="msg" role="status"></div>
+    </form>
+    <div id="mis" hidden>
+      <h2 id="titMis"></h2>
+      <div class="msg err" id="msgLista" role="status" hidden></div>
+      <div id="lista"></div>
+    </div>
   </div>
+  <datalist id="ciudades"></datalist>
 </main>
 <script>
-const URL_API = "https://llttvzetjbpxqajhrarx.supabase.co/rest/v1/rpc/publier_mission";
+const API = "https://llttvzetjbpxqajhrarx.supabase.co/rest/v1/rpc/";
 const CLAVE = "sb_publishable_nujJUTDTZNHA52y3vIs-2Q_kcCIMELr";
+// Même liste que CIUDADES_BASE dans index.html : ce sont les villes des filtres et des alertes des conducteurs
+const CIUDADES_BASE = ["Alicante","San Vicente del Raspeig","San Juan de Alicante","Elche","Denia","Javea","Calpe",
+ "Altea","Benidorm","Villajoyosa","Alcoy","Elda","Petrer","Villena","Novelda","Santa Pola","Torrevieja","Orihuela",
+ "Crevillente","Valencia","Gandia","Xativa","Sagunto","Torrent","Paterna","Alzira","Oliva","Cullera","Manises",
+ "Castellon","Vila-real","Benicarlo","Vinaros","Murcia","Cartagena","Lorca","Madrid","Barcelona","Tarragona","Reus",
+ "Lleida","Girona","Sevilla","Malaga","Granada","Cordoba","Huelva","Cadiz","Jerez","Algeciras","Marbella","Almeria",
+ "Jaen","Toledo","Guadalajara","Cuenca","Albacete","Ciudad Real","Valladolid","Burgos","Leon","Salamanca","Zamora",
+ "Segovia","Avila","Soria","Palencia","Zaragoza","Huesca","Teruel","Bilbao","San Sebastian","Vitoria","Pamplona",
+ "Logroño","Vigo","Coruña","Santiago","Lugo","Ourense","Pontevedra","Oviedo","Gijon","Santander","Badajoz","Merida",
+ "Caceres","Palma","Ibiza","Tenerife","Las Palmas","Gran Canaria","Lanzarote","Lisboa","Porto","Faro","Paris","Lyon",
+ "Marseille","Toulouse","Bordeaux","Montpellier","Perpignan","Nice","Biarritz","Berlin","Munchen","Hamburg",
+ "Frankfurt","Koln","Stuttgart","Dusseldorf",
+ // pueblos frecuentes en las misiones (23/12/2026), los mismos que hashtags.py de los bots
+ "Torres de la Alameda","San Fernando de Henares","Loeches","Algete","Leganes","Coslada","Valdemoro",
+ "Alcala de Henares","Fuenlabrada","Torrejon de Ardoz","Arganda del Rey","Fuente el Saz de Jarama",
+ "Soto del Real","Rivas-Vaciamadrid","Mostoles","Getafe","Parla","Colmenar Viejo","Alcobendas",
+ "San Sebastian de los Reyes","Collado Villalba","Collado Mediano","Ciempozuelos","Majadahonda",
+ "Pozuelo de Alarcon","Alcorcon","Las Rozas","Daganzo","Paracuellos de Jarama","Villanueva de la Cañada",
+ "Mejorada del Campo","Arroyomolinos","Humanes de Madrid","Pinto","Campo Real","Navalcarnero",
+ "Boadilla del Monte","Tres Cantos","Azuqueca de Henares","Torrejon del Rey","Pantoja","Seseña","Esquivias",
+ "Ocaña","Illescas","Ugena","Olias del Rey","Talavera de la Reina","Alcazar de San Juan","Tomelloso",
+ "Puertollano","Motilla del Palancar","Tarancon","Campo de Criptana","Miranda de Ebro","Aranda de Duero",
+ "Benavente","Medina del Campo","Camponaraya","Santa Perpetua de Mogoda","Sant Pere de Ribes",
+ "Calonge de Segarra","Sant Boi de Llobregat","Vilanova i la Geltru","L'Hospitalet de Llobregat","Sabadell",
+ "Bellvei","El Prat de Llobregat","Rajadell","Badalona","Terrassa","Bell-lloc d'Urgell","Vila-seca",
+ "Mollet del Valles","Montcada i Reixac","Figueres","Vilanoveta","Granollers","Sant Feliu de Llobregat",
+ "Fornells de la Selva","Mataro","Gava","Amposta","Blanes","Manresa","Sant Adria de Besos",
+ "Caldes de Malavella","Rubi","Martorelles","Santa Coloma de Farners","Santa Coloma de Gramenet","Calafell",
+ "El Vendrell","Mont-ras","Barbera del Valles","Tarrega","Sitges","Calella","Canet de Mar","Torregrossa",
+ "Tortosa","Igualada","Cornella de Llobregat","Cerdanyola del Valles","Sant Cugat del Valles","Aldaia","Cheste",
+ "El Rebolledo","Torrellano","Masanasa","Quart de Poblet","Benferri","Guardamar del Segura","Sedavi",
+ "Riba-roja de Turia","Torreblanca","Chiva","Lliria","Paiporta","Meliana","Ibi","San Javier","Molina de Segura",
+ "Torre-Pacheco","Alcantarilla","Cieza","Ecija","Dos Hermanas","Albolote","Carmona","El Carpio",
+ "La Roda de Andalucia","Mairena del Alcor","Mairena del Aljarafe","Alhaurin el Grande","Alhaurin de la Torre",
+ "Alcala de Guadaira","Estepona","Benalmadena","Fuentes de Andalucia","Mazagon","Motril","La Luisiana",
+ "Palos de la Frontera","El Viso del Alcor","Sanlucar de Barrameda","Ubeda","Alhendin","La Rinconada",
+ "Castilleja de la Cuesta","Antequera","El Ejido","Chipiona","El Puerto de Santa Maria","Moron de la Frontera",
+ "Fuengirola","Torremolinos","Linares","Lucena","Almendralejo","Don Benito","Plasencia","Ponteareas",
+ "Culleredo","Porriño","Espiritu Santo","San Cibrao das Viñas","Naron","Lalin","Ordes","Maliaño","Aviles",
+ "Loiu","Elgoibar","Arrubal","Erandio","Oiartzun","Luceni","Barakaldo","Pina de Ebro","Imarcoain","Errenteria",
+ "La Puebla de Alfinden","Trapagaran","Leioa","Mungia","Binefar","Alcañiz","Corella","Zarautz","Irun",
+ "Calahorra","Monzon","Ciutadella","Calvia"];
 const T = {
-  fr: { sub:"Publiez une mission : les conducteurs Rutivo reçoivent l'alerte tout de suite.", code:"Votre code partenaire", dep:"Ville de départ", arr:"Ville d'arrivée", fecha:"Date (ex : 12/11)", prix:"Prix (ex : 90 €)", det:"Détails (véhicule, horaires…)", lien:"Lien de la mission sur votre page ou appli (facultatif)", btn:"Publier la mission",
-    envoi:"Publication…", ok:"✅ Mission publiée. Les conducteurs sont alertés.", code_invalide:"Code incorrect ou désactivé.", villes_invalides:"Indiquez une ville de départ et d'arrivée.", texte_trop_long:"Un des champs est trop long.", lien_invalide:"Le lien n'est pas valide (https://…).", limite_jour:"Limite de publications atteinte pour aujourd'hui.", autre:"Erreur. Réessayez." },
-  es: { sub:"Publique una misión: los conductores de Rutivo reciben el aviso al instante.", code:"Su código de socio", dep:"Ciudad de salida", arr:"Ciudad de llegada", fecha:"Fecha (ej: 12/11)", prix:"Precio (ej: 90 €)", det:"Detalles (vehículo, horarios…)", lien:"Enlace de la misión en su página o app (opcional)", btn:"Publicar la misión",
-    envoi:"Publicando…", ok:"✅ Misión publicada. Los conductores han sido avisados.", code_invalide:"Código incorrecto o desactivado.", villes_invalides:"Indique ciudad de salida y de llegada.", texte_trop_long:"Un campo es demasiado largo.", lien_invalide:"El enlace no es válido (https://…).", limite_jour:"Límite de publicaciones alcanzado hoy.", autre:"Error. Inténtelo de nuevo." },
-  en: { sub:"Post a mission: Rutivo drivers get the alert right away.", code:"Your partner code", dep:"Departure city", arr:"Arrival city", fecha:"Date (e.g. 12/11)", prix:"Price (e.g. €90)", det:"Details (vehicle, times…)", lien:"Link to the mission on your page or app (optional)", btn:"Post mission",
-    envoi:"Posting…", ok:"✅ Mission posted. Drivers have been alerted.", code_invalide:"Wrong or disabled code.", villes_invalides:"Enter a departure and an arrival city.", texte_trop_long:"One of the fields is too long.", lien_invalide:"The link is not valid (https://…).", limite_jour:"Daily posting limit reached.", autre:"Error. Please try again." },
+  fr: { acceso:"Ouvrez le lien personnel reçu de Rutivo, ou saisissez votre code.", code:"Votre code partenaire", entrer:"Continuer",
+    dep:"Ville de départ", arr:"Ville d'arrivée", jour:"Date", heure:"Heure", prix:"Prix (€)", km:"Km", vehicule:"Véhicule", det:"Détails", contact:"Votre téléphone ou e-mail", lien:"Lien de la mission", btn:"Publier la mission",
+    vacia:"Aucune mission en cours.", tabPub:"➕ Publier", tabMis:"📋 Mes missions", mas:"Ajouter km, véhicule, détails…", prise:"Retirer", anular:"Annuler", quitando:"Retirée",
+    envoi:"Publication…", ok:"✅ Mission publiée ! Les conducteurs la voient.", code_invalide:"Code incorrect ou désactivé.", villes_invalides:"Indiquez une ville de départ et une ville d'arrivée.", date_invalide:"Choisissez une date entre aujourd'hui et dans 60 jours.", prix_invalide:"Le prix n'est pas valide.", km_invalide:"Le nombre de km n'est pas valide.", texte_trop_long:"Un des champs est trop long.", lien_invalide:"Le lien n'est pas valide (https://…).", contact_invalide:"Indiquez un seul numéro de téléphone ou un e-mail valide.", contact_manquant:"Indiquez un téléphone, un e-mail ou un lien pour que les conducteurs puissent prendre la mission.", limite_jour:"Limite de 40 publications par jour atteinte.", autre:"Erreur. Réessayez." },
+  es: { acceso:"Abra el enlace personal que le envió Rutivo o escriba su código.", code:"Su código de socio", entrer:"Continuar",
+    dep:"Ciudad de salida", arr:"Ciudad de llegada", jour:"Fecha", heure:"Hora", prix:"Precio (€)", km:"Km", vehicule:"Vehículo", det:"Detalles", contact:"Su teléfono o email", lien:"Enlace de la misión", btn:"Publicar la misión",
+    vacia:"Ninguna misión en curso.", tabPub:"➕ Publicar", tabMis:"📋 Mis misiones", mas:"Añadir km, vehículo, detalles…", prise:"Retirar", anular:"Deshacer", quitando:"Retirada",
+    envoi:"Publicando…", ok:"✅ ¡Misión publicada! Los conductores ya la ven.", code_invalide:"Código incorrecto o desactivado.", villes_invalides:"Indique ciudad de salida y de llegada.", date_invalide:"Elija una fecha entre hoy y dentro de 60 días.", prix_invalide:"El precio no es válido.", km_invalide:"El número de km no es válido.", texte_trop_long:"Un campo es demasiado largo.", lien_invalide:"El enlace no es válido (https://…).", contact_invalide:"Indique un solo teléfono o un email válido.", contact_manquant:"Indique un teléfono, un email o un enlace para que los conductores puedan coger la misión.", limite_jour:"Límite de 40 publicaciones al día alcanzado.", autre:"Error. Inténtelo de nuevo." },
+  en: { acceso:"Open the personal link Rutivo sent you, or enter your code.", code:"Your partner code", entrer:"Continue",
+    dep:"Departure city", arr:"Arrival city", jour:"Date", heure:"Time", prix:"Price (€)", km:"Km", vehicule:"Vehicle", det:"Details", contact:"Your phone or email", lien:"Mission link", btn:"Post mission",
+    vacia:"No current missions.", tabPub:"➕ Post", tabMis:"📋 My missions", mas:"Add km, vehicle, details…", prise:"Remove", anular:"Undo", quitando:"Removed",
+    envoi:"Posting…", ok:"✅ Mission posted! Drivers can see it.", code_invalide:"Wrong or disabled code.", villes_invalides:"Enter a departure and an arrival city.", date_invalide:"Choose a date between today and 60 days from now.", prix_invalide:"The price is not valid.", km_invalide:"The distance is not valid.", texte_trop_long:"One of the fields is too long.", lien_invalide:"The link is not valid (https://…).", contact_invalide:"Enter one phone number or a valid email.", contact_manquant:"Enter a phone, an email or a link so drivers can take the mission.", limite_jour:"Limit of 40 posts per day reached.", autre:"Error. Please try again." },
 };
 const $ = (i) => document.getElementById(i);
-let L = (navigator.language || "fr").slice(0, 2); if (!T[L]) L = "fr";
-function pintar() {
-  const t = T[L]; $("lang").value = L; document.documentElement.lang = L;
-  $("t_sub").textContent = t.sub; $("t_code").textContent = t.code; $("t_dep").textContent = t.dep; $("t_arr").textContent = t.arr;
-  $("t_fecha").textContent = t.fecha; $("t_prix").textContent = t.prix; $("t_det").textContent = t.det; $("t_lien").textContent = t.lien; $("btn").textContent = t.btn;
-}
-$("lang").onchange = () => { L = $("lang").value; pintar(); };
-try { const c = localStorage.getItem("rutivo_code"); if (c) $("code").value = c; } catch {}
-pintar();
-$("btn").onclick = async () => {
-  const t = T[L], msg = $("msg"); msg.className = "msg"; msg.textContent = t.envoi; $("btn").disabled = true;
-  let lien = $("lien").value.trim(); if (lien && !/^https?:\/\//i.test(lien)) lien = "https://" + lien;
+const leer = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+let L = leer("rutivo_lang") || (navigator.language || "fr").slice(0, 2); if (!T[L]) L = "fr";
+let code = "", nom = "", missions = [];
+
+async function rpc(fn, params, keepalive = false) {   // lève une erreur dont le message est une clé de T
+  let r;
   try {
-    const r = await fetch(URL_API, { method: "POST", headers: { "Content-Type": "application/json", apikey: CLAVE, Authorization: "Bearer " + CLAVE },
-      body: JSON.stringify({ p_code: $("code").value.trim(), p_depart: $("dep").value, p_arrivee: $("arr").value, p_date: $("fecha").value || null, p_prix: $("prix").value || null, p_details: $("det").value || null, p_lien: lien || null }) });
-    if (r.ok) {
-      try { localStorage.setItem("rutivo_code", $("code").value.trim()); } catch {}
-      msg.className = "msg ok"; msg.textContent = t.ok; ["dep","arr","fecha","prix","det","lien"].forEach(i => $(i).value = "");
-    } else {
-      const e = await r.json().catch(() => ({})); const k = (e.message || "").trim();
-      msg.className = "msg err"; msg.textContent = t[k] || t.autre;
-    }
-  } catch { msg.className = "msg err"; msg.textContent = t.autre; }
+    r = await fetch(API + fn, { method: "POST", headers: { "Content-Type": "application/json", apikey: CLAVE, Authorization: "Bearer " + CLAVE }, body: JSON.stringify(params), keepalive });
+  } catch { throw new Error("autre"); }
+  const d = await r.json().catch(() => null);
+  if (!r.ok) { const k = ((d && d.message) || "").trim(); throw new Error(T.fr[k] ? k : "autre"); }
+  return d;
+}
+// Un message garde sa clé pour suivre le changement de langue
+function mensaje(id, clave, clase) { const m = $(id); m.className = "msg " + (clase || ""); m.dataset.k = clave; m.textContent = clave ? T[L][clave] : ""; }
+
+function pintar() {
+  $("lang").value = L; document.documentElement.lang = L;
+  for (const e of document.querySelectorAll("[data-t]")) e.textContent = T[L][e.dataset.t];
+  for (const id of ["msg", "msgCode", "msgLista"]) if ($(id).dataset.k) $(id).textContent = T[L][$(id).dataset.k];
+  $("titulo").textContent = "Rutivo" + (nom ? " · " + nom : "");
+  pintarLista();
+}
+function pintarLista() {
+  const cont = $("lista"); cont.textContent = "";
+  const n = missions.filter(m => !retirando.has(m.id)).length;
+  $("tabMis").textContent = $("titMis").textContent = T[L].tabMis + (n ? " (" + n + ")" : "");
+  if (!missions.length) { const v = document.createElement("div"); v.className = "vacio"; v.textContent = T[L].vacia; cont.append(v); return; }
+  for (const m of missions) {
+    const fuera = retirando.has(m.id);
+    const d = document.createElement("div"); d.className = "mis" + (fuera ? " fuera" : "");
+    const info = document.createElement("div"), ruta = document.createElement("b"), sub = document.createElement("small");
+    ruta.textContent = m.depart + " → " + m.arrivee;
+    sub.textContent = fuera ? T[L].quitando : [m.jour.split("-").reverse().join("/"), m.heure, m.prix != null ? Number(m.prix).toLocaleString(L) + " €" : ""].filter(Boolean).join(" · ");
+    info.append(ruta, sub);
+    const b = document.createElement("button"); b.type = "button"; b.textContent = fuera ? T[L].anular : T[L].prise;
+    b.onclick = () => fuera ? anular(m.id) : quitar(m.id);
+    d.append(info, b); cont.append(d);
+  }
+}
+const PC = matchMedia("(min-width:900px)");
+const alTeclado = () => { if (PC.matches) $("dep").focus(); };   // sur ordinateur : prêt à taper (sur téléphone, le clavier cacherait la page)
+const ajustar = () => { if (PC.matches) $("mas").open = true; };
+PC.onchange = ajustar; ajustar();
+function pestana(mis) {
+  $("form").hidden = mis; $("mis").hidden = !mis;
+  $("tabPub").setAttribute("aria-pressed", !mis); $("tabMis").setAttribute("aria-pressed", mis);
+}
+function aviso(clave, clase) { $("msgLista").hidden = !clave; mensaje("msgLista", clave, clase); }
+// Un seul appui suffit : la mission part 5 s après, le temps d'annuler une erreur. Si la page est quittée avant, elle part tout de suite.
+const retirando = new Map();   // id -> { espera, code }
+function quitar(id) { aviso(""); retirando.set(id, { espera: setTimeout(retirar, 5000, id), code }); pintarLista(); }
+function anular(id) { if (retirando.get(id).enviada) return; clearTimeout(retirando.get(id).espera); retirando.delete(id); pintarLista(); }
+async function retirar(id) {
+  const r = retirando.get(id); if (!r || r.enviada) return;
+  clearTimeout(r.espera); r.enviada = true;
+  try { await rpc("partenaire_mission_prise", { p_code: r.code, p_id: id }, true); missions = missions.filter(m => m.id !== id); }
+  catch (e) { aviso(e.message, "err"); }
+  retirando.delete(id); pintarLista();
+}
+const retirarYa = () => { for (const id of [...retirando.keys()]) retirar(id); };
+window.addEventListener("pagehide", retirarYa);
+document.addEventListener("visibilitychange", () => { if (document.hidden) retirarYa(); });
+async function cargar() {
+  const d = await rpc("partenaire_missions", { p_code: code });
+  nom = d.nom; missions = d.missions;
+}
+async function entrar(c) {
+  code = c;
+  try {
+    await cargar();
+    guardar("rutivo_code", c);
+    $("acceso").hidden = true; $("espacio").hidden = false; alTeclado();
+  } catch (e) {
+    $("code").value = c; $("acceso").hidden = false; $("espacio").hidden = true;
+    mensaje("msgCode", e.message, "err");
+  }
+  pintar();
+}
+
+const llano = (s) => " " + s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim() + " ";
+const porLargo = [...CIUDADES_BASE].sort((a, b) => b.length - a.length);
+function ciudadConocida(txt) { const t = llano(txt); return porLargo.find(c => t.includes(llano(c))) || txt; }   // « Almería centro » -> « Almeria »
+const numero = (id) => { const v = $(id).value.replace(/[\s€]/g, "").replace(",", "."); return v === "" ? null : Number(v); };
+const isoLocal = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+$("form").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const dep = $("dep").value.trim(), arr = $("arr").value.trim(), prix = numero("prix"), km = numero("km"), contact = $("contact").value.trim();
+  let lien = $("lien").value.trim(); if (lien && !/^https?:\/\//i.test(lien)) lien = "https://" + lien;
+  const falla = (k, id) => { mensaje("msg", k, "err"); if ($("mas").contains($(id))) $("mas").open = true; $(id).focus(); };
+  if (dep.length < 2 || arr.length < 2) return falla("villes_invalides", dep.length < 2 ? "dep" : "arr");
+  if (!$("jour").value) return falla("date_invalide", "jour");
+  if (prix !== null && !(prix > 0)) return falla("prix_invalide", "prix");
+  if (km !== null && !(km > 0)) return falla("km_invalide", "km");
+  $("btn").disabled = true; mensaje("msg", "envoi");
+  try {
+    await rpc("partenaire_publier", { p_code: code, p_depart: dep, p_arrivee: arr, p_jour: $("jour").value, p_heure: $("heure").value || null,
+      p_prix: prix, p_km: km === null ? null : Math.round(km), p_vehicule: $("vehicule").value, p_details: $("det").value, p_lien: lien || null, p_contact: contact || null,
+      p_villes: [ciudadConocida(dep), ciudadConocida(arr)] });
+    guardar("rutivo_contact", contact);
+    for (const i of ["dep", "arr", "heure", "prix", "km", "vehicule", "det", "lien"]) $(i).value = "";   // date et contact restent : souvent les mêmes
+    mensaje("msg", "ok", "ok"); aviso(""); alTeclado();
+    // la mission est publiée : si la liste ne se recharge pas, ne pas afficher une erreur de publication (elle serait publiée deux fois)
+    await cargar().then(pintarLista, () => aviso("autre", "err"));
+  } catch (e) { mensaje("msg", e.message, "err"); }
   $("btn").disabled = false;
 };
+$("acceso").onsubmit = (ev) => { ev.preventDefault(); entrar($("code").value.trim()); };
+$("tabPub").onclick = () => pestana(false);
+$("tabMis").onclick = () => { mensaje("msg", ""); pestana(true); };
+$("lang").onchange = () => { L = $("lang").value; guardar("rutivo_lang", L); pintar(); };
+
+for (const c of CIUDADES_BASE) { const o = document.createElement("option"); o.value = c; $("ciudades").append(o); }
+const hoy = new Date(); $("jour").min = $("jour").value = isoLocal(hoy);
+$("jour").max = isoLocal(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 60));
+$("contact").value = leer("rutivo_contact");
+// Lien personnel : /publicar#CODE. La partie après # n'est jamais envoyée au serveur du site.
+const deEnlace = () => location.hash.slice(1).trim();
+function iniciar() { const c = deEnlace() || leer("rutivo_code"); pintar(); if (c) entrar(c); else $("acceso").hidden = false; }
+window.addEventListener("hashchange", iniciar);
+iniciar();
 </script>
 </body>
 </html>
