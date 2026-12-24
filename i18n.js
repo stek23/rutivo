@@ -16,6 +16,14 @@ document.documentElement.lang = idioma;
 
 // [español, inglés, francés, alemán, italiano, portugués]
 const FRASES = [
+  ["Misiones de convoyaje publicadas directamente por las empresas, en tiempo real.", "Vehicle-delivery missions posted directly by the companies, in real time.", "Missions de convoyage publiées directement par les entreprises, en temps réel.", "Überführungsaufträge direkt von den Unternehmen, in Echtzeit.", "Missioni di convogliamento pubblicate direttamente dalle aziende, in tempo reale.", "Missões de convoyagem publicadas diretamente pelas empresas, em tempo real."],
+  ["Política de privacidad", "Privacy policy", "Politique de confidentialité", "Datenschutzerklärung", "Informativa sulla privacy", "Política de privacidade"],
+  ["Eliminar mi cuenta", "Delete my account", "Supprimer mon compte", "Mein Konto löschen", "Elimina il mio account", "Eliminar a minha conta"],
+  ["Esta cuenta no tiene una suscripción activa.", "This account has no active subscription.", "Ce compte n'a pas d'abonnement actif.", "Dieses Konto hat kein aktives Abo.", "Questo account non ha un abbonamento attivo.", "Esta conta não tem uma subscrição ativa."],
+  ["Denunciar", "Report", "Signaler", "Melden", "Segnala", "Denunciar"],
+  ["Bloquear", "Block", "Bloquer", "Blockieren", "Blocca", "Bloquear"],
+  ["Desbloquear a todos los usuarios", "Unblock all users", "Débloquer tous les utilisateurs", "Alle Nutzer entsperren", "Sblocca tutti gli utenti", "Desbloquear todos os utilizadores"],
+  ["¿Bloquear a este usuario? No verás más sus anuncios ni sus mensajes.", "Block this user? You will no longer see their ads or messages.", "Bloquer cet utilisateur ? Tu ne verras plus ses annonces ni ses messages.", "Diesen Nutzer blockieren? Du siehst seine Anzeigen und Nachrichten nicht mehr.", "Bloccare questo utente? Non vedrai più i suoi annunci né i suoi messaggi.", "Bloquear este utilizador? Não verá mais os seus anúncios nem as suas mensagens."],
   ["🔔 Activa los avisos para recibir las misiones al instante, aunque la app esté cerrada.", "🔔 Turn on alerts to get missions instantly, even when the app is closed.", "🔔 Active les alertes pour recevoir les missions tout de suite, même app fermée.", "🔔 Aktiviere die Hinweise, um Aufträge sofort zu erhalten, auch bei geschlossener App.", "🔔 Attiva gli avvisi per ricevere subito le missioni, anche ad app chiusa.", "🔔 Ativa os avisos para receberes as missões de imediato, mesmo com a app fechada."],
   ["Activar avisos", "Turn on alerts", "Activer les alertes", "Hinweise aktivieren", "Attiva gli avvisi", "Ativar avisos"],
   ["📤 Compartir", "📤 Share", "📤 Partager", "📤 Teilen", "📤 Condividi", "📤 Partilhar"],

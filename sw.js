@@ -1,6 +1,6 @@
 // Service worker minimal : permet d'installer l'appli sur le telephone.
-const CACHE = "rutivo-v78";
-const FICHIERS = ["./", "./index.html", "./manifest.json", "./i18n.js?v=45", "./icon-192.png", "./icon-512.png"];
+const CACHE = "rutivo-v79";
+const FICHIERS = ["./", "./index.html", "./manifest.json", "./i18n.js?v=46", "./icon-192.png", "./icon-512.png"];
 const ESPERA_RED = 6000;   // si le reseau ne repond pas en 6 s, on sert la copie en cache (jamais de chargement infini)
 
 self.addEventListener("install", (e) => {
@@ -10,7 +10,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== CACHE && k !== "rutivo-play").map((k) => caches.delete(k))))
   );
   self.clients.claim();
 });
@@ -49,6 +49,9 @@ self.addEventListener("push", (e) => {
 });
 
 // Clic sur une notification : ouvre l'appli sur le bon onglet
+// L'appli Google Play a-t-elle servi depuis 30 jours sur ce telephone ? (marque ecrite par index.html)
+const usoPlay = () => caches.open("rutivo-play").then((c) => c.match("./uso-play")).then((r) => r ? r.text() : 0)
+  .then((t) => Date.now() - t < 30 * 86400000).catch(() => false);
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const vista = (e.notification.data && e.notification.data.vista) || "misiones";
@@ -57,7 +60,7 @@ self.addEventListener("notificationclick", (e) => {
       for (const c of liste) {
         if ("focus" in c) { c.postMessage({ vista }); return c.focus(); }
       }
-      return self.clients.openWindow("./?v=" + vista);
+      return usoPlay().then((play) => self.clients.openWindow("./?v=" + vista + (play ? "&app=play" : "")));
     })
   );
 });
